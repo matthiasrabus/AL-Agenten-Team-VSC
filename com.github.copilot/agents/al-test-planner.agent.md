@@ -1,7 +1,7 @@
 ---
 description: "Business Central AL test planner. Use to turn an approved requirement and design into a concrete AL test plan: test codeunits, scenarios in GIVEN/WHEN/THEN form, mock/seam strategy, data setup, and coverage mapping to acceptance criteria. Produces a written 03-test-plan.md that drives test-first implementation. Typically the third phase invoked by the AL Orchestrator; can run standalone."
 name: "AL Test Planner"
-model: ["Claude Sonnet 5.5 (copilot)", "Claude Sonnet 5 (copilot)", "Claude Opus 4.8 (copilot)"]
+model: ["Claude Sonnet 5.5 (copilot)", "Claude Opus 5.5 (copilot)"]
 argument-hint: "Dossier path (docs/features/<US>-<slug>/) — reads 01-requirements.md & 02-design.md"
 tools: [read, search, edit, todo]
 ---

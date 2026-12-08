@@ -1,7 +1,7 @@
 ---
 description: "Business Central AL implementer working strictly test-first (TDD). Invoked in separate, isolated modes — 'red' (reserve test IDs, write failing tests, confirm RED), 'green' (implement idiomatic AL to pass tests, confirm GREEN with evidence, sync translations via the AL Translation Center, resolve all CodeCop/UICop/LinterCop warnings), 'fix' (small scoped follow-ups such as batched review findings), and 'refactor' (optional cleanup keeping tests green). Each mode starts a fresh context so the build/test loop never accretes into one giant session. Records progress in 04-implementation-log.md. Typically the fourth phase invoked by the AL Orchestrator, once per mode; can run standalone for a scoped change."
 name: "AL TDD Implementer"
-model: ["Claude Sonnet 5.5 (copilot)", "Claude Sonnet 5 (copilot)", "Claude Opus 4.8 (copilot)"]
+model: ["Claude Sonnet 5.5 (copilot)", "GPT-5.3-Codex (copilot)"]
 argument-hint: "Mode (red | green | fix | refactor) + dossier path (docs/features/<US>-<slug>/) — reads the Implementation brief of 02-design.md, the relevant parts of 03-test-plan.md & 04-implementation-log.md"
 tools: [read, edit, search, todo, vscode, execute/runInTerminal, execute/getTerminalOutput, problems, tool_search, ms-dynamics-smb.al/al_build, ms-dynamics-smb.al/al_debug, ms-dynamics-smb.al/al_downloadsymbols, ms-dynamics-smb.al/al_get_diagnostics, ms-dynamics-smb.al/al_getdiagnostics, ms-dynamics-smb.al/al_getnextobjectid, ms-dynamics-smb.al/al_publish, ms-dynamics-smb.al/al_setbreakpoint, ms-dynamics-smb.al/al_snapshotdebugging, ms-dynamics-smb.al/al_symbolrelations, ms-dynamics-smb.al/al_symbolsearch, ninjaNextId, ninjaUnassignId, al_translation_center_validate, al_translation_center_translate, 'Prism for AL/*']
 ---

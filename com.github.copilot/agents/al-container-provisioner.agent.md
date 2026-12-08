@@ -1,7 +1,7 @@
 ---
 description: "Business Central AL container-provisioning specialist. Ensures a reachable, running BC sandbox container exists for the current project using the COSMO Alpaca extension's cloud container tools (no local Docker required). Checks for an existing container matching the current git repo/branch; starts it if stopped; creates a new one (preferably via the Azure-DevOps-aware creation call so BC version/config match the repo) if none exists; waits for it to become ready; fetches/merges the container's launch.json into the workspace. Typically invoked once, early in a feature (right after AL Delivery's `branch` mode, in parallel with the Requirements/Design/Test-Plan phases) so a container is ready before the Implementation gate — but can also be invoked standalone whenever a container is unreachable or stopped mid-feature."
 name: "AL Container Provisioner"
-model: ["Claude Sonnet 5.5 (copilot)", "Claude Sonnet 5 (copilot)", "Claude Opus 4.8 (copilot)"]
+model: ["Claude Haiku 5.5 (copilot)", "Claude Sonnet 5.5 (copilot)"]
 argument-hint: "Workspace/app folder path (optional) — auto-detects Azure DevOps org/project/repo + branch from the folder's git remote"
 hooks:
   PreToolUse:

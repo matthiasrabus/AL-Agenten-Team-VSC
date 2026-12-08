@@ -1,7 +1,7 @@
 ---
 description: "Business Central AL requirements analyst. Use to refine a raw AL requirement into a clear, testable specification and to analyze the AS-IS situation in the codebase (existing objects, extension points, gaps, risks). Produces a written 01-requirements.md. Typically invoked as the first phase by the AL Orchestrator, but can run standalone."
 name: "AL Requirements Analyst"
-model: ["Claude Sonnet 5.5 (copilot)", "Claude Sonnet 5 (copilot)", "Claude Opus 4.8 (copilot)"]
+model: ["Claude Sonnet 5.5 (copilot)", "Claude Opus 5.5 (copilot)"]
 argument-hint: "Raw requirement + dossier path (docs/features/<US>-<slug>/)"
 tools: [vscode, read, ms-dynamics-smb.al/al_symbolsearch, ms-dynamics-smb.al/al_symbolrelations, edit, search, 'microsoft/azure-devops-mcp/*', 'microsoft-learn/*', 'prism-for-al/*', todo]
 ---

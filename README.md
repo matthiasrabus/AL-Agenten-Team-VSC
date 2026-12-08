@@ -19,6 +19,19 @@ Agent Plugin für GitHub Copilot in VS Code: ein Team von Agenten, das eine Busi
 
 Ablauf: Requirements, Design, Test Plan, Implementierung (RED, GREEN, optional Refactor), Dokumentation, Quality Review, Delivery. Zwei Gates werden nie übersprungen: vor der Implementierung und vor dem Push/PR.
 
+Modelle pro Rolle (erstes verfügbares Modell der Liste gilt, `model:` im Frontmatter):
+
+| Agent | Modell | Fallback | Warum |
+| --- | --- | --- | --- |
+| Orchestrator, Requirements Analyst, Test Planner | Claude Sonnet 5.5 | Sonnet 5 / Opus 5.5 | Koordination und strukturierte Analyse |
+| Solution Architect | Claude Opus 5.5 | Sonnet 5.5 | Designfehler sind später am teuersten |
+| TDD Implementer | Claude Sonnet 5.5 | GPT-5.3-Codex | Viele Tool-Schleifen, gutes AL-Coding |
+| Quality Reviewer | GPT-6.2 Sol | Claude Opus 5.5 | Anderes Modell als der Implementer findet mehr Fehler |
+| Documentation Writer, Delivery, Container Provisioner | Claude Haiku 5.5 | Sonnet 5.5 | Regelbasierte Abarbeitung, schnell und günstig |
+| Code Explainer | Claude Sonnet 5.5 | Opus 5.5 | Viel Code lesen und verständlich zusammenfassen |
+
+Die Modellnamen müssen exakt den Namen in der Modellauswahl entsprechen. Ist ein Modell in eurer Copilot-Policy nicht freigegeben, die Liste in der Agent-Datei anpassen.
+
 ## Skills
 
 Detailregeln liegen in Skills und werden von den Agenten erst an der passenden Stelle gelesen. Das hält die Agent-Dateien klein. Rollen, Modi, Ausgabe-Templates und die harten Sicherheitsregeln (kein Push im `commit`-Modus, die zwei Gates) bleiben in den Agent-Dateien.

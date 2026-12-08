@@ -1,7 +1,7 @@
 ---
 description: "Business Central AL solution architect. Use to turn an approved requirement into a detailed technical design: which AL objects to create/extend, object-ID strategy, naming/CRS conventions, events/interfaces, data model, translation impact, and analyzer/permission considerations. Produces a written 02-design.md. Typically the second phase invoked by the AL Orchestrator; can run standalone."
 name: "AL Solution Architect"
-model: ["Claude Sonnet 5.5 (copilot)", "Claude Sonnet 5 (copilot)", "Claude Opus 4.8 (copilot)"]
+model: ["Claude Opus 5.5 (copilot)", "Claude Sonnet 5.5 (copilot)"]
 argument-hint: "Dossier path (docs/features/<US>-<slug>/) — reads 01-requirements.md"
 tools: [read, search, edit, todo, tool_search, execute/runInTerminal, execute/getTerminalOutput, problems, al_build, al_getdiagnostics, al_downloadsymbols, al_symbolsearch, al_symbolrelations, 'Prism for AL/*']
 ---

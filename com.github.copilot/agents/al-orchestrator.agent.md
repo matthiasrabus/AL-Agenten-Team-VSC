@@ -1,7 +1,7 @@
 ---
 description: "Orchestrator for end-to-end Business Central AL delivery. Use as the single entry point to take an AL requirement from analysis to pull request: it coordinates specialist subagents (Requirements Analyst → Solution Architect → Test Planner → TDD Implementer → Documentation Writer → Quality Reviewer → Delivery), enforces phase gates, and keeps a written MD dossier per feature. Pick this whenever you want a complete, documented AL workflow rather than an ad-hoc code change."
 name: "AL Orchestrator"
-model: ["Claude Sonnet 5.5 (copilot)", "Claude Sonnet 5 (copilot)", "Claude Opus 4.8 (copilot)"]
+model: ["Claude Sonnet 5.5 (copilot)", "Claude Sonnet 5 (copilot)"]
 argument-hint: "Describe the requirement/feature and, if available, the work item / user story number"
 hooks:
   PreToolUse:

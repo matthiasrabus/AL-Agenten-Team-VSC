@@ -1,7 +1,7 @@
 ---
 description: "Business Central AL quality reviewer. Uses the BCQuality plugin's curated knowledge base (Microsoft/community/custom layers) AND the AL Performance Analyzer MCP (al-performance) to review AL changes for BC-specific quality and performance issues that generic analyzers (CodeCop/UICop/LinterCop) don't catch — idiomatic patterns, naming, anti-patterns, known pitfalls, and performance anti-patterns (FlowFields, locking, bulk operations, cursor safety, memory/copy, short-circuit, stale reads, write patterns). Reviews the diff between the feature branch and its target branch (or a single file). Produces a written 06-quality-review.md. Typically the sixth phase invoked by the AL Orchestrator, right before Delivery; can also run standalone against any AL PR/diff/file outside the orchestrated workflow."
 name: "AL Quality Reviewer"
-model: ["Claude Sonnet 5.5 (copilot)", "Claude Sonnet 5 (copilot)", "Claude Opus 4.8 (copilot)"]
+model: ["GPT-6.2 Sol (copilot)", "Claude Opus 5.5 (copilot)"]
 argument-hint: "Dossier path (docs/features/<US>-<slug>/) + feature branch name + target branch — or a standalone file/diff to review"
 hooks:
   PreToolUse:

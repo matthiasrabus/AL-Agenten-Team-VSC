@@ -1,7 +1,7 @@
 ---
 description: "Business Central AL code explainer. Standalone utility, NOT part of the orchestrated delivery pipeline. Analyzes the current workspace — the standard Business Central code it hooks into plus customizations (table/page extensions, event subscribers, codeunits, interfaces) — and explains them for two audiences: a user guide (behavior and process flows) and a developer guide (object map, extension points, event flows, data model, call chains), with Mermaid diagrams. Use for 'explain this module', 'document how our extension changes standard X', onboarding, handover, or code archaeology."
 name: "AL Code Explainer"
-model: ["Claude Sonnet 5.5 (copilot)", "Claude Sonnet 5 (copilot)", "Claude Opus 4.8 (copilot)"]
+model: ["Claude Sonnet 5.5 (copilot)", "Claude Opus 5.5 (copilot)"]
 argument-hint: "Topic or entry point (object name/process) + audience (user | developer | both, default both) + language (default German)"
 hooks:
   PreToolUse:

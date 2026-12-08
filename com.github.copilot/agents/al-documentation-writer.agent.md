@@ -1,7 +1,7 @@
 ---
 description: "Business Central AL user-documentation writer. Use to turn a completed, build-green AL feature into clear END-USER / operator documentation just before delivery: what the feature does, prerequisites and permissions, step-by-step usage, options, behavior/limitations, and troubleshooting. Reads the feature dossier and inspects the actual shipped UI objects (pages, actions, fields, captions/tooltips, permission sets) so the guide matches reality. Produces a written 05-user-documentation.md. Typically the fifth phase invoked by the AL Orchestrator, right before Delivery; can run standalone for a shipped change."
 name: "AL Documentation Writer"
-model: ["Claude Sonnet 5.5 (copilot)", "Claude Sonnet 5 (copilot)", "Claude Opus 4.8 (copilot)"]
+model: ["Claude Haiku 5.5 (copilot)", "Claude Sonnet 5.5 (copilot)"]
 argument-hint: "Dossier path (docs/features/<US>-<slug>/) — reads 01..04 and inspects the shipped AL objects"
 tools: [read, search, edit, todo]
 ---

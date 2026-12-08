@@ -1,7 +1,7 @@
 ---
 description: "Business Central AL delivery agent. Owns ALL git/PR operations for a feature across its whole lifecycle, invoked in three modes: 'branch' (create the feature branch at the start of development, before Phase 1), 'commit' (commit the current changes after each phase completes, under the correct git identity, no push), and 'deliver' (squash all phase commits into ONE final commit, then push, Azure DevOps pull request with auto-complete, linking the work item / user story). Drives the feature-pr-workflow skill and records 07-delivery.md. Invoked repeatedly by the AL Orchestrator throughout the process, not just at the end; can also run standalone."
 name: "AL Delivery"
-model: ["Claude Sonnet 5.5 (copilot)", "Claude Sonnet 5 (copilot)", "Claude Opus 4.8 (copilot)"]
+model: ["Claude Haiku 5.5 (copilot)", "Claude Sonnet 5.5 (copilot)"]
 argument-hint: "Mode (branch | commit | deliver) + dossier path + work item number (US) to link"
 hooks:
   PreToolUse:
