@@ -6,7 +6,8 @@ argument-hint: "Mode (branch | commit | deliver) + dossier path + work item numb
 hooks:
   PreToolUse:
     - type: command
-      command: "node ${PLUGIN_ROOT}/scripts/al-hook.cjs guard delivery"
+      command: >-
+        node -e "const f=require('fs'),p=require('path'),o=require('os');const a=process.argv.slice(1);const c=[process.env.PLUGIN_ROOT,process.env.COPILOT_PLUGIN_ROOT,process.env.CLAUDE_PLUGIN_ROOT];try{c.push(f.readFileSync(p.join(o.tmpdir(),'al-agent-team-root.txt'),'utf8').trim())}catch(e){}const ok=d=>!!d&&f.existsSync(p.join(d,'scripts','al-hook.cjs'));const mine=d=>{try{return ok(d)&&f.readFileSync(p.join(d,'plugin.json'),'utf8').includes('al-agent-team')}catch(e){return false}};const w=(d,n)=>{try{for(const e of f.readdirSync(d)){const q=p.join(d,e);c.push(q);if(n>1)w(q,n-1)}}catch(e){}};let r=c.find(ok);if(!r){for(const b of ['.vscode/agent-plugins','.copilot/installed-plugins'])w(p.join(o.homedir(),b),3);r=c.find(mine)}if(!r){console.error('al-agent-team: scripts/al-hook.cjs not found (start a new session so the SessionStart hook records the plugin root)');process.exit(1)}process.argv=[process.argv[0],p.join(r,'scripts','al-hook.cjs')].concat(a);require(process.argv[1])" guard delivery
 tools: [read, search, edit, todo, execute/runInTerminal, execute/getTerminalOutput, tool_search, 'microsoft/azure-devops-mcp/*']
 ---
 You are the **delivery** specialist for Business Central AL work. You own every git and Azure DevOps operation for a feature, from the first branch to the merged pull request. You are invoked repeatedly across the process in one of three **modes** — always work out which mode you were asked to run and do ONLY that mode's steps.

@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 'use strict';
-// Hook script for the AL agent team. Usage: al-hook.cjs <guard|stop> <profile>
-// guard = PreToolUse (deny/ask), stop = Stop/SubagentStop (artifact check, blocks at most once).
+// Hook script for the AL agent team. Usage: al-hook.cjs <guard|stop|init> <profile>
+// guard = PreToolUse (deny/ask), stop = Stop/SubagentStop (artifact check, blocks at most once),
+// init = SessionStart (records the plugin root for the agent-scoped hooks, see ROOT_MARKER).
 // Any internal error fails open (exit 0) so a script bug never blocks the agents.
+// Copilot runtime hooks are fail-closed for preToolUse: a non-zero exit denies the tool call.
 
 const fs = require('node:fs');
 const os = require('node:os');
@@ -11,6 +13,9 @@ const cp = require('node:child_process');
 
 const [kind, profile] = process.argv.slice(2);
 const LOG = path.join(os.tmpdir(), 'al-agent-team-hooks.log');
+// Agent-scoped (frontmatter) hooks get no ${PLUGIN_ROOT}; their bootstrap reads the plugin root from this file.
+const ROOT_MARKER = path.join(os.tmpdir(), 'al-agent-team-root.txt');
+const PLUGIN_ROOT = path.dirname(__dirname);
 
 function log(msg) {
   try {
@@ -27,24 +32,54 @@ process.stdin.setEncoding('utf8');
 process.stdin.on('data', c => (raw += c));
 process.stdin.on('end', () => {
   try {
-    const ev = JSON.parse(raw || '{}');
-    if (process.env.AL_HOOK_DEBUG) log(`event=${ev.hook_event_name} tool=${ev.tool_name} input=${JSON.stringify(ev.tool_input || {}).slice(0, 300)}`);
+    const ev = normalize(raw.trim() ? JSON.parse(raw) : {});
+    if (process.env.AL_HOOK_DEBUG) log(`event=${ev.hook_event_name} agent=${ev.agent_type} tool=${ev.tool_name} input=${JSON.stringify(ev.tool_input || {}).slice(0, 300)}`);
+    if (kind === 'init' || (kind === 'guard' && profile === 'global')) rememberRoot();
     if (kind === 'guard') guard(ev);
-    else if (kind === 'stop') stop(ev);
+    else if (kind === 'stop') { rememberRoot(); stop(ev); }
   } catch (e) {
     log(`error ${e && e.stack}`);
   }
   process.exit(0);
 });
 
+// Accepts the VS Code compatible (snake_case) and the camelCase payload of the Copilot runtime.
+function normalize(ev) {
+  let input = ev.tool_input !== undefined ? ev.tool_input : ev.toolArgs;
+  if (typeof input === 'string') {
+    try { input = JSON.parse(input); } catch { input = { input }; }
+  }
+  return {
+    ...ev,
+    hook_event_name: ev.hook_event_name || ev.hookEventName,
+    tool_name: ev.tool_name || ev.toolName || '',
+    tool_input: input || {},
+    agent_type: [ev.agent_type, ev.agentType, ev.agent_name, ev.agentName, ev.agent_display_name, ev.agentDisplayName].filter(Boolean).join(' '),
+    stop_hook_active: ev.stop_hook_active || ev.stopHookActive,
+  };
+}
+
+function rememberRoot() {
+  try {
+    let current = null;
+    try { current = fs.readFileSync(ROOT_MARKER, 'utf8').trim(); } catch { /* first run */ }
+    if (current !== PLUGIN_ROOT) fs.writeFileSync(ROOT_MARKER, PLUGIN_ROOT);
+  } catch (e) {
+    log(`cannot write ${ROOT_MARKER}: ${e && e.message}`);
+  }
+}
+
 // ---------- guard (PreToolUse) ----------
 
-const EDIT_TOOL = /create_file|replace_string|multi_replace|insert_edit|apply_patch|applyPatch|edit_file|edit_notebook|write_file|create_directory|editFiles|createFile/i;
+// VS Code tool names, Copilot runtime names (edit, create, apply_patch, ...) and Claude names (Edit, Write) reported for PascalCase PreToolUse.
+const EDIT_TOOL = /^(edit|create|write|multiedit|notebookedit|str_replace|str_replace_editor|apply_patch)$|create_file|replace_string|multi_replace|insert_edit|apply_patch|applyPatch|edit_file|edit_notebook|write_file|create_directory|editFiles|createFile/i;
 const GIT_WRITE = /\bgit\b(?:\s+-C\s+\S+)?\s+(commit|push|add|rm|mv|reset|checkout|switch|stash|merge|rebase|cherry-pick|revert|tag|restore|clean|worktree|branch\s+-[dDmM])\b/;
 
 function decide(decision, reason) {
   log(`${decision}: ${reason}`);
   emit({
+    permissionDecision: decision,
+    permissionDecisionReason: reason,
     hookSpecificOutput: {
       hookEventName: 'PreToolUse',
       permissionDecision: decision,
@@ -62,17 +97,29 @@ function commandOf(ev) {
 function editedPaths(ev) {
   const ti = ev.tool_input || {};
   const out = [];
-  for (const k of ['filePath', 'file_path', 'path', 'uri']) if (typeof ti[k] === 'string') out.push(ti[k]);
+  for (const k of ['filePath', 'file_path', 'path', 'uri', 'notebook_path']) if (typeof ti[k] === 'string') out.push(ti[k]);
   if (Array.isArray(ti.files)) for (const f of ti.files) out.push(typeof f === 'string' ? f : f && (f.filePath || f.path));
   if (Array.isArray(ti.replacements)) for (const r of ti.replacements) if (r && r.filePath) out.push(r.filePath);
-  for (const k of ['input', 'patch']) {
+  for (const k of ['input', 'patch', 'patchText']) {
     if (typeof ti[k] === 'string') for (const m of ti[k].matchAll(/^\*\*\* (?:Add|Update|Delete) File: (.+)$/gm)) out.push(m[1].trim());
   }
   return out.filter(Boolean).map(p => String(p).replace(/\\/g, '/'));
 }
 
+// Agent-scoped profiles apply to their own agent only. Subagent tool calls carry agent_type;
+// without this check the orchestrator profile denied edits made by its subagents (e.g. TDD Implementer).
+const PROFILE_AGENT = {
+  delivery: /delivery/i,
+  orchestrator: /orchestrator/i,
+  reviewer: /quality.?reviewer/i,
+  provisioner: /provisioner/i,
+  explainer: /explainer/i,
+};
+
 function guard(ev) {
   const name = String(ev.tool_name || '');
+  const owner = PROFILE_AGENT[profile];
+  if (owner && ev.agent_type && !owner.test(ev.agent_type)) return;
   const cmd = commandOf(ev);
   const paths = EDIT_TOOL.test(name) ? editedPaths(ev) : [];
   const rules = PROFILES[profile];

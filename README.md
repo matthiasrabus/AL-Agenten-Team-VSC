@@ -42,7 +42,15 @@ Ein Skript ([scripts/al-hook.cjs](scripts/al-hook.cjs), benötigt Node.js) erzwi
 - **Plugin-weit** in [com.github.copilot/hooks/hooks.json](com.github.copilot/hooks/hooks.json): gilt für alle Agenten und Sitzungen, solange das Plugin aktiv ist.
 - **Pro Agent** im Frontmatter (`hooks:`) der Agent-Datei: läuft nur, solange dieser Agent aktiv ist (auch als Unter-Agent).
 
-Die Hooks gelten nur für den lokalen Harness, nicht für Copilot-CLI- oder Cloud-Sitzungen, und brauchen `chat.useHooks` und einen vertrauenswürdigen Workspace.
+Die Hooks laufen im neuen Copilot-Harness (Copilot CLI/SDK, auch in VS Code) und im bisherigen VS-Code-Harness. Sie brauchen einen vertrauenswürdigen Workspace. `hooks.json` nutzt die PascalCase-Ereignisnamen, daher liefert der Harness das VS-Code-kompatible Payload (`tool_name`, `tool_input`) mit Claude-Toolnamen (`Bash`, `Edit`, `Write`). Das Skript versteht zusätzlich das camelCase-Payload (`toolName`, `toolArgs`).
+
+Wichtig im neuen Harness:
+
+- `preToolUse`-Command-Hooks sind **fail-closed**: Bricht der Hook-Befehl ab (Exit ≠ 0), wird das Tool verweigert. Nur Timeouts lassen den Aufruf durch.
+- `${PLUGIN_ROOT}` wird nur in `hooks.json` ersetzt, nicht in Agent-Frontmatter-Hooks. Deren Pfade lösen sich vom Repository-Root auf. Ein Frontmatter-Befehl `node ${PLUGIN_ROOT}/scripts/al-hook.cjs …` endet unter Windows in `Cannot find module 'C:\scripts\al-hook.cjs'` und sperrt damit **jeden** Tool-Aufruf des Agenten, auch `task_complete`. Der `SessionStart`-Hook in `hooks.json` schreibt deshalb den Plugin-Pfad nach `%TEMP%\al-agent-team-root.txt`. Die Agent-Hooks starten das Skript über einen kurzen `node -e`-Aufruf, der es über `PLUGIN_ROOT`, diese Datei oder die Plugin-Ordner unter `%USERPROFILE%\.vscode\agent-plugins` bzw. `.copilot\installed-plugins` findet. Erst wenn alles fehlschlägt, wird der Aufruf mit einer klaren Meldung verweigert.
+- Agent-Profile gelten nur für den eigenen Agenten: Tool-Aufrufe von Unter-Agenten (erkannt an `agent_type`) prüft das Orchestrator-Profil nicht mehr.
+- `ask` wird im Autopilot-Modus als `deny` behandelt (z. B. bei `git push`).
+- Fehler der Hook-Befehle stehen im Harness-Log unter `%USERPROFILE%\.copilot\logs` (`[rust:hooks] Error in preToolUse hook from "agent" (fail-closed)`).
 
 | Wo                                    | Hook           | Wirkung                                                                                                                                                    |
 | ------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
