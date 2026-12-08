@@ -15,9 +15,10 @@ Agent Plugin für GitHub Copilot in VS Code: ein Team von Agenten, das eine Busi
 | AL Quality Reviewer      | Review mit BCQuality und AL Performance Analyzer                                  | `06-quality-review.md`     |
 | AL Delivery              | Branch (Basis immer master/main, PR-Ziel kann ein Release-Branch sein), Commits, Squash, Push und Azure-DevOps-PR (`branch`, `commit`, `deliver`) | `07-delivery.md`           |
 | AL Container Provisioner | BC-Sandbox-Container über COSMO Alpaca prüfen, starten, anlegen                   | -                          |
+| AL Docker Provisioner    | Lokalen BC-Container mit BcContainerHelper aus `.devops/cosmo.json` anlegen, Azure-DevOps-Abhängigkeiten installieren, `launch.json` von app und test umstellen, Container-Bestand prüfen und Überflüssiges nach Rückfrage löschen | -                          |
 | AL Code Explainer        | Eigenständig, nicht im Ablauf: Standard-Code und Anpassungen für Anwender und Entwickler erklären (Text, Mermaid) | `docs/code-analysis/<thema>/` |
 
-Ablauf: Requirements, Design, Test Plan, Implementierung (RED, GREEN, optional Refactor), Dokumentation, Quality Review, Delivery. Zwei Gates werden nie übersprungen: vor der Implementierung und vor dem Push/PR.
+Ablauf: Requirements, Design, Test Plan, Implementierung (RED, GREEN, optional Refactor), Dokumentation, Quality Review, Delivery. Zwei Gates werden nie übersprungen: vor der Implementierung und vor dem Push/PR. Beim Intake fragt der Orchestrator einmal, ob ein COSMO-Alpaca- oder ein lokaler Docker-Container verwendet wird, trägt die Antwort in `00-overview.md` ein und ruft danach den passenden Provisioner auf.
 
 Modelle pro Rolle (erstes verfügbares Modell der Liste gilt, `model:` im Frontmatter):
 
@@ -29,6 +30,7 @@ Modelle pro Rolle (erstes verfügbares Modell der Liste gilt, `model:` im Frontm
 | Quality Reviewer | GPT-6.2 Sol | Claude Opus 5.5 | Anderes Modell als der Implementer findet mehr Fehler |
 | Documentation Writer, Delivery, Container Provisioner | Claude Haiku 5.5 | Sonnet 5.5 | Regelbasierte Abarbeitung, schnell und günstig |
 | Code Explainer | Claude Sonnet 5.5 | Opus 5.5 | Viel Code lesen und verständlich zusammenfassen |
+| Docker Provisioner | Claude Sonnet 5.5 | Haiku 5.5 | Mehrere Schritte mit Bewertung (Versionen, Container-Bestand, Abhängigkeiten) |
 
 Die Modellnamen müssen exakt den Namen in der Modellauswahl entsprechen. Ist ein Modell in eurer Copilot-Policy nicht freigegeben, die Liste in der Agent-Datei anpassen.
 
@@ -73,6 +75,7 @@ Wichtig im neuen Harness:
 | AL Orchestrator                       | `PreToolUse`   | darf nur `00-overview.md` bearbeiten, kein schreibendes Git                                                                                                |
 | AL Quality Reviewer                   | `PreToolUse`   | kein `fix_al_file`/`fix_al_workspace`, nur `06-quality-review.md` bearbeiten                                                                               |
 | AL Container Provisioner              | `PreToolUse`   | nur `launch.json` bearbeiten, kein schreibendes Git, kein `docker run`                                                                                     |
+| AL Docker Provisioner                 | `PreToolUse`   | nur `launch.json` bearbeiten, kein schreibendes Git, kein `docker run`/`compose` und kein `prune`; `Remove-BcContainer` und `docker rm` fragen nach |
 | AL Code Explainer                     | `PreToolUse`   | nur Markdown unter `docs/code-analysis/` bearbeiten                                                                                                        |
 
 Der Stop-Check blockiert pro Beendigung höchstens einmal (`stop_hook_active`). Das Skript läuft bei internen Fehlern ohne Blockade weiter. Entscheidungen stehen in `%TEMP%\al-agent-team-hooks.log`. Mit der Umgebungsvariable `AL_HOOK_DEBUG=1` wird jeder Aufruf protokolliert, so lassen sich echte Tool-Namen und Eingaben prüfen.
@@ -101,6 +104,7 @@ Die Agenten nutzen Werkzeuge, die dieses Plugin **nicht** mitbringt:
 - **AL Tool** (`al`, NuGet-Paket `Microsoft.Dynamics.BusinessCentral.Development.Tools`, `dotnet tool install --global ...`) als Compile-Fallback außerhalb des Workspaces; `al runtests` und `--errorlogdirectory` gibt es erst ab BC 28
 - **AL Object ID Ninja** (Objekt-IDs reservieren)
 - **COSMO Alpaca** (Container-Werkzeuge, nur für den Container Provisioner)
+- Für den **Docker Provisioner**: Docker mit Windows-Containern, PowerShell-Modul **BcContainerHelper**, VS Code als Administrator (Hosts-Datei), Azure CLI mit Erweiterung `azure-devops` und `az login`, die Credential-Datei `%USERPROFILE%\.bc-test-cred.xml` (`Get-Credential | Export-Clixml ...`) und `.devops/cosmo.json` im Repo
 - **Azure DevOps MCP** (`microsoft/azure-devops-mcp`) für Work Items und Pull Requests
 - **BCQuality** (Agent-Plugin) und der **AL Performance Analyzer** (MCP `al-performance`) für den Quality Reviewer
 - Optional: die `bc-*`-Skills der AL Copilot Skills Collection (VS-Code-Erweiterung von Fernando Artigas Alfonso, MIT-Lizenz). Sie sind **nicht** im Plugin enthalten, die Agenten nennen sie nur, wenn sie installiert sind.

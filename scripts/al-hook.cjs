@@ -112,7 +112,8 @@ const PROFILE_AGENT = {
   delivery: /delivery/i,
   orchestrator: /orchestrator/i,
   reviewer: /quality.?reviewer/i,
-  provisioner: /provisioner/i,
+  provisioner: /container.?provisioner/i,
+  docker: /docker.?provisioner/i,
   explainer: /explainer/i,
 };
 
@@ -183,6 +184,18 @@ const PROFILES = {
     gitWrite,
     ({ cmd }) =>
       /\bdocker\s+(run|compose)\b/.test(cmd) ? ['deny', 'No local Docker fallback; use the COSMO Alpaca container tools.'] : null,
+    onlyFiles(/(^|\/)launch\.json$/i, 'launch.json'),
+  ],
+  docker: [
+    gitWrite,
+    ({ cmd }) =>
+      /\bdocker\s+(system|container|image|volume)\s+prune\b/i.test(cmd)
+        ? ['deny', 'No bulk cleanup. Remove only the containers the user named, one Remove-BcContainer call each.'] : null,
+    ({ cmd }) =>
+      /\b(Remove-(Bc|Nav)Container)\b|\bdocker\s+(rm|rmi|container\s+rm)\b/i.test(cmd)
+        ? ['ask', 'This deletes a container. Only containers the user named explicitly in this conversation may be removed.'] : null,
+    ({ cmd }) =>
+      /\bdocker\s+(run|compose)\b/i.test(cmd) ? ['deny', 'Create BC containers with BcContainerHelper (New-BcContainer), not docker run.'] : null,
     onlyFiles(/(^|\/)launch\.json$/i, 'launch.json'),
   ],
   explainer: [
