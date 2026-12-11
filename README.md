@@ -188,7 +188,6 @@ Das Skill enthält Beispiele mit B.i.Team-Organisation, Projekt und Repo-Namen. 
 - **Größe der Agenten:** `node scripts/check-agent-size.cjs` zeigt den Prompt-Text jedes Agenten und Skills. Über 15.000 Zeichen gibt es eine Warnung, über 30.000 (die Grenze, die GitHub für Agenten nennt) einen Fehler. Die GitHub Action `Agent size` führt die Prüfung bei jedem PR aus, der Agenten oder Skills ändert. Neue Regeln gehören in Skills; in den Agent-Dateien bleiben Rolle, Modi, Ausgabe-Vorlage und harte Sicherheitsregeln.
 - **Isolation im Contract-Split ist "best effort":** Die Hooks sperren Werkzeugaufrufe, aber VS Code kann eine geöffnete Editor-Datei als Kontext anhängen. Während der Implementer läuft, keine Testdateien geöffnet lassen, und umgekehrt. Harte Trennung bieten nur getrennte git worktrees (Sparse Checkout ohne den Ordner der Gegenseite).
 - **Hook-Payload für Unter-Agenten-Aufrufe:** Die Sperre bei offenen `[NEEDS CLARIFICATION]` erkennt den Aufruf am Tool-Namen (`runSubagent`, `agent`, `task`) und am Agentennamen im Payload. Mit `AL_HOOK_DEBUG=1` prüfen, ob euer Harness diese Werte liefert.
-- **Work-Item-Nummern** in Skills (z. B. "US 54523", "Bug 52511") verweisen auf die Features, aus denen eine Regel stammt. In den Agent-Dateien stehen nur noch die Regeln selbst.
 
 ## Aktualisieren
 
