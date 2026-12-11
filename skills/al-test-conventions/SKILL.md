@@ -16,7 +16,7 @@ Shared by the AL Test Planner (plan the rules in) and the AL TDD Implementer (ap
 - Every scenario asserts real, observable behavior (state/field/record/error) — never a trivial always-true check (`Assert.IsTrue(true, ...)`). If a scenario seems un-testable, build the seam/data or flag it; do not fake coverage.
 - Each scenario is one test method with a self-describing name. **The `[Test]` body contains ONLY calls to descriptively-named helper procedures** (`CreateNormalSalesOrderWithLine(...)`, `PostSalesHeaderAsShipmentAndInvoice(...)`, `AssertInvoiceUsesNoSeries(...)`) under `// [GIVEN] / [WHEN] / [THEN]` — no inline field assignment, `Validate`/`Modify`/`Get`/`SetRange`/`FindFirst`. Apply this retroactively to existing violating tests you touch. A guarded `Initialize()` called first in every test holds one-time environment setup (e.g. ensure a setup singleton exists), NOT per-test fixture data.
 - Cover: happy path, boundaries, error/negative cases, permission gates. To assert an isolated **Modify** right use the explicit Modify permission, not `Rec.WritePermission` (that is Insert+Modify+Delete combined).
-- Map every acceptance criterion to at least one test.
+- Map every acceptance criterion (requirement ID, skill `al-spec-driven`) to at least one test, and tag each `[Test]` with `// [SCENARIO <ID>]`.
 - `asserterror` always with `ExpectedError` text (a bare `asserterror` also passes on the wrong error). Assert a platform-raised error on a language-independent piece (a key value), not on localized text.
 
 ## Test budget — fewer, sharper tests

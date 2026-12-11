@@ -1,10 +1,17 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "al-agent-team",
-  "description": "Business Central AL delivery team: orchestrator plus requirements, design, test planning, TDD implementation, documentation, quality review, delivery and container provisioning (COSMO Alpaca or local Docker) agents with a written feature dossier per feature.",
-  "version": "1.7.1",
+  "description": "Business Central AL delivery team, spec-driven: orchestrator plus requirements (delta specs with requirement IDs and living specs), design, test planning, TDD implementation or contract-split (contract designer, independent test author and implementer, test review, integration triage), alignment review, documentation, quality review, delivery, judge and retrospective agents, container provisioning (COSMO Alpaca or local Docker), and slash commands /al-do-it, /al-bugfix, /al-autopilot, /al-judge, /al-postmortem, /al-harvest, /al-constitution.",
+  "version": "2.0.0",
   "author": {
     "name": "B.i.Team"
   },
-  "keywords": ["business-central", "al", "tdd", "azure-devops", "agents"]
+  "keywords": [
+    "business-central",
+    "al",
+    "tdd",
+    "azure-devops",
+    "agents",
+    "spec-driven-development"
+  ]
 }

@@ -26,7 +26,7 @@ Invoked once, right at the start of the feature (after the dossier folder + `00-
 ### Mode `commit` — after every phase
 Invoked after each phase's artifact(s) (and, during implementation, after RED / after GREEN / after REFACTOR) are ready and the phase gate is approved. Steps:
 - Verify you are on the feature branch created in `branch` mode (create it if it somehow doesn't exist yet — do not commit to `main`/the default branch).
-- Stage ONLY the files relevant to this phase (the dossier artifact(s) plus any `.al`/translation files changed in this step) — never stage build output (`*.app`) or other unrelated in-flight changes.
+- Stage ONLY the files relevant to this phase (the dossier artifact(s) plus any `.al`/translation files changed in this step, and after a spec sync the changed files under `docs/specs/`) — never stage build output (`*.app`) or other unrelated in-flight changes.
 - Commit under the correct git identity (per the skill) with a conventional, phase-scoped message (e.g. `docs(US 52391): phase 1 requirements`, `test(US 52391): RED — failing tests for app update`, `feat(US 52391): GREEN — implement app update`, `docs(US 52391): user documentation`).
 - Do **NOT** run `git push` in this mode, under any circumstance, even "just to back work up" — commits stay local until `deliver` mode explicitly pushes them after the mandatory Delivery gate with the user's real go-ahead (see Constraints). Pushing is a shared-remote, hard-to-reverse action per the orchestrator's operational-safety rules; `commit` mode's entire purpose is to produce local, reviewable checkpoints only.
 - Append a `commit` entry to `07-delivery.md` (phase, commit hash, message, files).
