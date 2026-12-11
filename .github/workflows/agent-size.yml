@@ -1,0 +1,23 @@
+name: Agent size
+
+on:
+  pull_request:
+    paths:
+      - 'com.github.copilot/agents/**'
+      - 'skills/**'
+      - 'scripts/check-agent-size.cjs'
+  push:
+    branches: [main]
+    paths:
+      - 'com.github.copilot/agents/**'
+      - 'skills/**'
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node scripts/check-agent-size.cjs

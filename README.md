@@ -66,6 +66,9 @@ Detailregeln liegen in Skills und werden von den Agenten erst an der passenden S
 | `feature-pr-workflow`        | Branch-Namen, Git-Identität, PR-Erstellung                                         | Delivery                              |
 | `al-spec-driven`             | Anforderungs-IDs, Delta-Spec, lebende Specs, Spec-Sync, Nachverfolgbarkeit, Alignment-Review | alle Agenten im Ablauf          |
 | `al-contract-split`          | Contract-Split: Contract, Isolation, Reihenfolge, Triage, Contract-Änderungen      | Orchestrator, Contract-Split-Agenten |
+| `al-intake`                  | Work Item lesen, Intake-Prüfungen (WIP, Ordner, Multi-Repo, Testort, Basis/Ziel, Container, Workflow), Overview-Vorlage, Container im Hintergrund, lange Sitzungen | Orchestrator |
+| `al-gates`                   | Gate-Format, automatische Nicht-Antworten, Commit-Bündelung, Ablauf des Implementierungs-Gates, Evidenz-Checkliste des Delivery-Gates | Orchestrator |
+| `al-docker-container-definition` | Container-Definition erfragen, wenn `.devops/cosmo.json` fehlt                  | Docker Provisioner                    |
 
 ### Slash-Befehle
 
@@ -181,10 +184,11 @@ Das Skill enthält Beispiele mit B.i.Team-Organisation, Projekt und Repo-Namen. 
 ## Bekannte Einschränkungen
 
 - **Tests ausführen:** Auf BC unter Version 28 steht `runTests` oft nicht zur Verfügung. Dann führt der Anwender den AL Test Tool selbst aus, und die Agenten liefern pro Test eine RED/GREEN-Erwartung. Die COSMO-Alpaca-Erweiterung (v1.29.0) hat kein Werkzeug zum Ausführen von Tests und deployt keine lokale `.app`.
-- **Nur VS Code:** Die Agenten verwenden VS-Code-spezifische Werkzeuge und Frontmatter-Felder. Für die Copilot CLI wäre eine eigene, schlankere Fassung nötig. `al-orchestrator` liegt knapp unter der Grenze von 30.000 Zeichen, die GitHub für Agenten nennt; neue Regeln gehören deshalb in Skills.
+- **Nur VS Code:** Die Agenten verwenden VS-Code-spezifische Werkzeuge und Frontmatter-Felder. Für die Copilot CLI wäre eine eigene, schlankere Fassung nötig.
+- **Größe der Agenten:** `node scripts/check-agent-size.cjs` zeigt den Prompt-Text jedes Agenten und Skills. Über 15.000 Zeichen gibt es eine Warnung, über 30.000 (die Grenze, die GitHub für Agenten nennt) einen Fehler. Die GitHub Action `Agent size` führt die Prüfung bei jedem PR aus, der Agenten oder Skills ändert. Neue Regeln gehören in Skills; in den Agent-Dateien bleiben Rolle, Modi, Ausgabe-Vorlage und harte Sicherheitsregeln.
 - **Isolation im Contract-Split ist "best effort":** Die Hooks sperren Werkzeugaufrufe, aber VS Code kann eine geöffnete Editor-Datei als Kontext anhängen. Während der Implementer läuft, keine Testdateien geöffnet lassen, und umgekehrt. Harte Trennung bieten nur getrennte git worktrees (Sparse Checkout ohne den Ordner der Gegenseite).
 - **Hook-Payload für Unter-Agenten-Aufrufe:** Die Sperre bei offenen `[NEEDS CLARIFICATION]` erkennt den Aufruf am Tool-Namen (`runSubagent`, `agent`, `task`) und am Agentennamen im Payload. Mit `AL_HOOK_DEBUG=1` prüfen, ob euer Harness diese Werte liefert.
-- **Work-Item-Nummern** in den Agenten (z. B. "US 54428", "Bug 52511") sind Lernbeispiele aus echten Features.
+- **Work-Item-Nummern** in Skills (z. B. "US 54523", "Bug 52511") verweisen auf die Features, aus denen eine Regel stammt. In den Agent-Dateien stehen nur noch die Regeln selbst.
 
 ## Aktualisieren
 
