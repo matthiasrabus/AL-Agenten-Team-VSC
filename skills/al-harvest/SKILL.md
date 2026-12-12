@@ -19,6 +19,11 @@ Run with the **AL Orchestrator** selected; it delegates to **AL Retrospective** 
 # Harvest <date>
 Sources: <list of postmortems and spec changes>
 
+## Metrics across features
+| Dossier | Workflow | Gates | Adjust | Fix rounds | User test runs | Triage rounds | Judge A/B |
+|---------|----------|-------|--------|------------|----------------|---------------|-----------|
+<one row per harvested postmortem; name outliers and what they have in common>
+
 ## Recurring patterns
 | Pattern | Seen in | Lessons |
 |---------|---------|---------|

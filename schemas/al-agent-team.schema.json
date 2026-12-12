@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/matthiasrabus/AL-Agenten-Team-VSC/main/schemas/al-agent-team.schema.json",
+  "title": "AL agent team settings (.al-agent-team.json)",
+  "description": "Team and repository settings read by the AL agent team plugin. All fields are optional.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "azureDevOps": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "organization": { "type": "string", "description": "dev.azure.com/<organization>" },
+        "project": { "type": "string" },
+        "repository": { "type": "string", "description": "Default: derived from git remote" }
+      }
+    },
+    "git": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "genericAuthorNames": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Shared or generic author names; commits under them are refused and the agent asks for the real name"
+        }
+      }
+    },
+    "pullRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mergeStrategy": { "enum": ["squash", "noFastForward", "rebase", "rebaseMerge"], "default": "squash" },
+        "deleteSourceBranch": { "enum": ["always", "never", "defaultTargetOnly"], "default": "defaultTargetOnly" },
+        "workItemLinkType": { "type": "string", "default": "Related" }
+      }
+    },
+    "container": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": { "enum": ["docker", "alpaca"] },
+        "country": { "type": "string", "examples": ["de", "w1", "at", "ch"] },
+        "credentialFile": { "type": "string", "default": "%USERPROFILE%\\.bc-test-cred.xml" },
+        "feeds": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "folders": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "app": { "type": "string", "default": "app" },
+        "test": { "type": "string", "default": "test" }
+      }
+    },
+    "language": { "type": "string", "examples": ["de", "en"], "description": "Language of PR texts and user documentation" }
+  }
+}

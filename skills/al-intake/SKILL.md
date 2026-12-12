@@ -9,6 +9,9 @@ user-invocable: false
 ## Reading the work item
 If a work item / user story number is given, fetch it via the `azure-devops` MCP (title, description, acceptance criteria) to restate the requirement in one or two sentences and name the dossier folder. Pass only the NUMBER to the Requirements Analyst; it fetches the text itself in its own context. Only if the MCP is confirmed unavailable: tell the user it must be enabled/reloaded, or ask them to paste the content.
 
+## Team settings
+Read `.al-agent-team.json` in the repository root (skill `al-team-config`). Values found there are not asked again: `container.mode` answers check (f), `folders` prefill App/Test folder. If the file is missing, collect only the values that cannot be derived from the git remote along with the intake questions and pass them to AL Delivery's `branch` call, which writes the file.
+
 ## Intake checks
 Ask everything the user must answer in ONE message (question tool: each question under 200 characters, details in the `message` field). Record every answer in `00-overview.md`.
 
@@ -17,7 +20,7 @@ Ask everything the user must answer in ONE message (question tool: each question
 - **(c) Several repos/apps:** record repos, branches, PR targets (exact, case-sensitive names) and the dependency/merge order.
 - **(d) Where tests run:** which container(s); whether a suite needs a container WITHOUT an app (stubs) or WITH several apps; who can create them. Below BC 28 there is no agent-side `runTests`; the COSMO Alpaca extension has no test-execution tool and deploys only feed artifacts, so the user publishes from VS Code and runs the AL Test Tool. If no reachable container exists, say that GREEN means "compile-verified" until the user runs the tests.
 - **(e) Base vs. target:** the feature branch is ALWAYS based on the default branch (`master`/`main`), also when the PR goes to a release branch. Ask only for the PR target and record base and target separately. "Target is release/X" names the PR target, not the starting point. Tell AL Delivery the base explicitly in its `branch` prompt.
-- **(f) Container mode:** COSMO Alpaca cloud container or local Docker container (BcContainerHelper, definition from `.devops/cosmo.json`). Skip if the overview already records a mode. Record it in the header line **Container**; use the matching provisioner for the whole feature.
+- **(f) Container mode:** COSMO Alpaca cloud container or local Docker container (BcContainerHelper, definition from `.devops/cosmo.json`). Skip if the overview already records a mode or `.al-agent-team.json` sets `container.mode`. Record it in the header line **Container**; use the matching provisioner for the whole feature.
 - **(g) Spec-driven setup:** recommend `standard` or `contract-split` (criteria in skill `al-contract-split`) and record **Workflow**, **Run mode**, **App folder**, **Test folder** in the header; the hooks read these lines. If `docs/specs/constitution.md` is missing, mention `/al-constitution` once; it does not block.
 
 ## Background container provisioning
@@ -59,6 +62,12 @@ The dossier is the complete state. After a gate is approved and committed, tell 
 (contract-split: replace row 4 by 4a Contract · 4b Tests (RED vs. stubs) · 4c Test review · 4d Implementation · 4e Integration triage; bugfix/do-it: rows per their skill)
 
 Status legend: ⬜ Pending · 🔄 In progress · ✅ Approved · ⏭️ Skipped
+
+## Metrics
+
+| Gates | Adjust answers | Fix rounds | Test runs by the user | Triage rounds | Judge decisions (A / B) |
+|-------|----------------|------------|-----------------------|---------------|-------------------------|
+| 0 | 0 | 0 | 0 | 0 | 0 / 0 |
 
 ## Gate log
 

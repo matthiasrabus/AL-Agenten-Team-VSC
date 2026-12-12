@@ -9,7 +9,7 @@ argument-hint: "[dossier path, default: the newest dossier]"
 Run with the **AL Orchestrator** selected; it delegates to **AL Retrospective** in mode `postmortem` with the dossier path. Present the lessons as a gate: the user may strike or reword lessons before they count.
 
 ## What the retrospective reads
-`00-overview.md` (gate log: decisions, adjust answers, skipped phases), all phase artifacts, the implementation logs (rounds, false REDs, tool failures, deviations), `04c-triage.md` (verdicts per round), `06-quality-review.md`, `06b-alignment.md`, `07-delivery.md`, and `git log --stat <base>..HEAD` (read only).
+`00-overview.md` (Metrics row, gate log: decisions, adjust answers, skipped phases), all phase artifacts, the implementation logs (rounds, false REDs, tool failures, deviations), `04c-triage.md` (verdicts per round), `06-quality-review.md`, `06b-alignment.md`, `07-delivery.md`, and `git log --stat <base>..HEAD` (read only).
 
 ## `08-postmortem.md`
 
@@ -17,7 +17,7 @@ Run with the **AL Orchestrator** selected; it delegates to **AL Retrospective** 
 # 08 · Postmortem
 
 ## Summary
-<what shipped, workflow, run mode, number of gates, adjust answers, fix rounds, triage rounds>
+<what shipped, workflow, run mode; copy the Metrics row of 00-overview.md>
 
 ## What went well
 - ...

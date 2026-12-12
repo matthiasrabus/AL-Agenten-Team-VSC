@@ -21,7 +21,7 @@ Run these checks in one terminal call and stop with a clear report if one fails.
 - Docker runs with Windows containers: `docker version --format '{{.Server.Os}}'` returns `windows`.
 - BcContainerHelper is available: `Get-Module -ListAvailable BcContainerHelper`. If missing, ask the user whether to run `Install-Module BcContainerHelper -Scope CurrentUser`.
 - The terminal runs elevated (`([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)`). `New-BcContainer` writes the hosts file; without elevation ask the user to restart VS Code as administrator.
-- The credential file exists: `Test-Path "$env:USERPROFILE\.bc-test-cred.xml"`. It is the same DPAPI file that `al publishapp`/`al runtests` use (skill `al-build-publish-pipeline`). If it is missing, ask the user to create it in their own terminal with `Get-Credential | Export-Clixml "$env:USERPROFILE\.bc-test-cred.xml"`. Never ask for, print or log the password.
+- The credential file exists: `Test-Path "$env:USERPROFILE\.bc-test-cred.xml"` (or `container.credentialFile` from `.al-agent-team.json`, skill `al-team-config`; use that path in every command below). It is the same DPAPI file that `al publishapp`/`al runtests` use (skill `al-build-publish-pipeline`). If it is missing, ask the user to create it in their own terminal with `Get-Credential | Export-Clixml "$env:USERPROFILE\.bc-test-cred.xml"`. Never ask for, print or log the password.
 
 ## 1. Find the container definition
 
@@ -53,7 +53,7 @@ Use `bcArtifacts.current` (the "current" BC version; never `nextMinor`/`nextMajo
 - `version` may be a major only (e.g. `29`); `Get-BCArtifactUrl -select Latest` then picks the newest build (verified: `sandbox/29.1.57326.59503/de`). Package versions in the feeds follow the BC major (verified: `--version "29.*"` returned `general` 29.0.88).
 - If the test app depends on Microsoft test libraries (`Library Assert`, `Any`, `Tests-TestLibraries`, `Test Runner`), add `-includeTestToolkit -includeTestLibrariesOnly`.
 - Cross-check: the artifact major version must match the major of `application` in `app.json`. If not, ask before creating anything.
-- Container name: the repo folder name, lowercase, letters and digits only, at most 15 characters (e.g. `updateservice`). Use the same name on every call for this repo so the container is reused across branches.
+- Container name: the repo folder name, lowercase, letters and digits only, at most 15 characters (e.g. `paymentadvice`). Use the same name on every call for this repo so the container is reused across branches.
 
 ## 3. Inventory the existing containers
 
@@ -105,7 +105,7 @@ Ask the user ONCE which containers to remove or stop, naming each one. Remove on
   If no version matches `<BC major>.*`, retry once with `--version "*"` and say so. Omit `--project` when `scope` is `organization`.
 - If `az` reports that you are not logged in, stop and ask the user to run `az login` in their own terminal. Never create, read or print a PAT.
 - Cross-check against the `dependencies` of every `app.json` (app and test): each non-Microsoft dependency must be covered by a downloaded `.app` file with a version at least the required one. Report missing ones.
-- Publish the downloaded apps in dependency order. Packages can contain test apps too (verified: `general` ships `B.i.Team_General - Tests_29.0.88.0.app`), so filter the files with `appExcludeExpr` from cosmo.json (e.g. `.*Test_.*|.*Tests_.*`, matched against the file name) unless a `dependencies` entry of the test app.json needs exactly that app:
+- Publish the downloaded apps in dependency order. Packages can contain test apps too (e.g. a package `general` that ships `<Publisher>_General - Tests_29.0.88.0.app`), so filter the files with `appExcludeExpr` from cosmo.json (e.g. `.*Test_.*|.*Tests_.*`, matched against the file name) unless a `dependencies` entry of the test app.json needs exactly that app:
 
   ```powershell
   $exclude = '<appExcludeExpr from cosmo.json>'

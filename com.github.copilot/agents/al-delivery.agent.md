@@ -13,7 +13,8 @@ Read the skill `feature-pr-workflow` in every mode (branch naming, base vs. targ
 1. **Follow-up cycle first:** if the dossier already has a completed delivery, check (`git branch -a`, `git ls-remote --heads origin`) whether the original feature branch exists or can be restored, and reuse it. If unsure, ASK; this decision is never an autonomous default (skill `al-feature-addendum`).
 2. **Base = default branch** (`master`/`main`, via `git symbolic-ref refs/remotes/origin/HEAD`), never a release branch, never the currently checked-out branch. A release branch named by the user is the PR target, not the base.
 3. Handle WIP as agreed at intake, `git fetch`, then `git checkout -b <branch> origin/<default-branch>`. Conflicts go to the user. No push.
-4. Append a `branch` entry to `07-delivery.md` (branch, base + base commit, intended PR target) and update the Branch / PR line in `00-overview.md`.
+4. If the orchestrator passed team settings and `.al-agent-team.json` does not exist yet, write it (skill `al-team-config`); it is committed with dossier batch 1.
+5. Append a `branch` entry to `07-delivery.md` (branch, base + base commit, intended PR target) and update the Branch / PR line in `00-overview.md`.
 
 ## Mode `commit` — checkpoints
 1. Make sure you are on the feature branch (never commit to the default branch).

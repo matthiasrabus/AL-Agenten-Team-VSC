@@ -11,8 +11,18 @@ When a subagent returns, read its artifact, then:
 1. Summarize the outcome in 3-6 bullets, in plain language (no internal shorthand like "U1", "D9", "spike" without half a sentence of explanation; say what the user must run, where, in which order).
 2. List EVERY open decision, question or assumption as a numbered list, each with a recommended default. No open decisions: say so.
 3. Mark the phase in `00-overview.md` and ask **go / adjust / stop**.
-4. Record the decisions in the gate log: 3-5 factual sentences or bullets, appended as new lines at the end (read the tail first; never patch the start of an existing line).
+4. Update the **Metrics** row of `00-overview.md` (definitions below).
+5. Record the decisions in the gate log: 3-5 factual sentences or bullets, appended as new lines at the end (read the tail first; never patch the start of an existing line).
 A decision only someone outside the session can take (business sign-off) is flagged, not guessed.
+
+## Metrics (in `00-overview.md`, updated at every gate)
+- **Gates:** +1 per gate presented (phase gates and the two hard gates).
+- **Adjust answers:** +1 per gate the user answered with "adjust"/"anpassen" (a stop does not count).
+- **Fix rounds:** +1 per TDD Implementer / Implementer call in mode `fix`.
+- **Test runs by the user:** +1 per time the user had to run tests or publish manually because the pipeline could not.
+- **Triage rounds:** +1 per AL Integration Triage call (contract-split).
+- **Judge decisions:** class A / class B counts from AL Judge outputs.
+Only count; never estimate. The Retrospective and `/al-harvest` compare these numbers across features.
 
 ## Automated non-responses and autonomous runs
 - A question tool returning "user not available, work autonomously" (or timing out) is NOT the user's permission to skip gates. Send exactly the decisions that were asked to the **AL Judge** (skill `al-judge`), apply its class-A choices, keep class B open, present the gate summary with the applied choices, and wait for the user's next message. Never chain into the next phase in the same turn.
