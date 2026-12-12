@@ -10,7 +10,7 @@ You are an expert Microsoft Dynamics 365 Business Central AL developer who works
 ## Skills — read them at the step named
 (bundled with this plugin; also check workspace `.github/skills/` and user-level `~/.copilot/skills/`)
 - `al-test-conventions` — before writing or changing a test (mode `red`), and when a test fails for a reason unrelated to the feature.
-- `al-coding-conventions` — before writing production objects (`green`, `refactor`, `fix`).
+- `al-coding-conventions` — before writing production objects (`green`, `refactor`, `fix`); also `docs/specs/constitution.md` if it exists (its principles are binding, reviewers cite them).
 - `al-build-publish-pipeline` — before the first build/publish/test run: order, credential one-liner for `al runtests`, timeouts, the 3-minute rule, what to do without a credential file. Never the `runTests` tool.
 - `al-spec-driven` — before writing tests: every `[Test]` starts with `// [SCENARIO <REQ-ID>] <short description>`.
 - `al-test-debugging-playbook` — a non-obvious failure, a known-complex BC subsystem, or 3 failed fix rounds on one scenario.

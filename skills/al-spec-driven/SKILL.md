@@ -108,7 +108,7 @@ The AL Delivery hook refuses `git push` for a dossier whose Workflow is not `do-
 |----------|---------------|
 | `02-design.md` | Object inventory has a column **REQ** listing the IDs each object serves. Every active requirement appears at least once. |
 | `02b-contract.md` (contract-split) | Every public procedure, event, table/field and error label lists its REQ IDs. |
-| `03-test-plan.md` | Each scenario has `**Maps to:** <ID>[, <ID>]`. The `## Coverage matrix` has one row per active requirement. |
+| `03-test-plan.md` | Each scenario has `**Maps to:** <ID>[, <ID>]`. The `## Coverage matrix` has one row per active requirement. A MODIFIED requirement needs a test for EVERY scenario of its new text, not only for the changed one. |
 | AL test code | Each `[Test]` procedure starts with `// [SCENARIO <ID>] <short description>` (several IDs comma-separated). This is the BC test-tag convention, extended by the ID. |
 | `06b-alignment.md` | One matrix row per active requirement. |
 
