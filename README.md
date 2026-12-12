@@ -2,9 +2,123 @@
 
 Agent Plugin für GitHub Copilot in VS Code: ein Team von Agenten, das eine Business-Central-AL-Anforderung von der Analyse bis zum Pull Request führt. Zu jedem Feature entsteht ein schriftliches Dossier (`docs/features/<US>-<slug>/`), nach jeder Phase fragt der Orchestrator nach "go / anpassen / stopp".
 
-Das Team arbeitet **spec-driven**: Jede Anforderung hat eine feste ID, Design, Tests und Code verweisen darauf, und nach der Auslieferung steht das Verhalten in einer lebenden Spezifikation pro fachlicher Fähigkeit (`docs/specs/`). Details im Abschnitt [Spec Driven Development](#spec-driven-development).
+Das Team arbeitet **spec-driven**: Jede Anforderung hat eine feste ID, Design, Tests und Code verweisen darauf, und nach der Auslieferung steht das Verhalten in einer lebenden Spezifikation pro fachlicher Fähigkeit (`docs/specs/`).
 
-## Agenten
+**Inhalt:** [Installation](#installation) · [Schnellstart](#schnellstart) · [Ersteinrichtung im App-Repo](#ersteinrichtung-im-app-repo) · [Workflows und Slash-Befehle](#workflows-und-slash-befehle) · [Am Gate antworten](#am-gate-antworten) · [Weiterarbeiten in einem neuen Chat](#weiterarbeiten-in-einem-neuen-chat) · [Fehlerbehebung](#fehlerbehebung) · [Umstieg von 1.x](#umstieg-von-1x) · [Referenz](#referenz) · [Bekannte Einschränkungen](#bekannte-einschränkungen) · [Für Maintainer](#für-maintainer)
+
+Ein vollständiges Beispiel-Feature liegt unter [examples/zahlungsavis](examples/zahlungsavis/README.md).
+
+## Installation
+
+1. In den VS-Code-Einstellungen `chat.plugins.enabled` aktivieren.
+2. Befehlspalette: **Chat: Install Plugin From Source**, Repo-URL `https://github.com/matthiasrabus/AL-Agenten-Team-VSC` eingeben.
+   Alternativ lokal klonen und in den Einstellungen eintragen:
+   ```jsonc
+   "chat.pluginLocations": { "C:\\Pfad\\zu\\AL-Agenten-Team-VSC": true }
+   ```
+3. Prüfen: Chat, Zahnrad, Plugins. Danach im Agent-Auswahlmenü **AL Orchestrator** wählen.
+
+Wenn dieselben Agenten schon als Benutzer-Agenten unter `%APPDATA%\Code\User\prompts` liegen, erscheinen sie doppelt. Eine der beiden Quellen deaktivieren.
+
+### Voraussetzungen
+
+Die Agenten nutzen Werkzeuge, die dieses Plugin **nicht** mitbringt:
+
+- **AL Language Extension** (`al_build`, `al_publish`, `al_downloadsymbols`, `al_symbolsearch`, Translation Center)
+- **AL Tool** (`al`, NuGet-Paket `Microsoft.Dynamics.BusinessCentral.Development.Tools`, `dotnet tool install --global ...`) als Compile-Fallback außerhalb des Workspaces; `al runtests` und `--errorlogdirectory` gibt es erst ab BC 28
+- **AL Object ID Ninja** (Objekt-IDs reservieren)
+- **COSMO Alpaca** (Container-Werkzeuge, nur für den Container Provisioner)
+- Für den **Docker Provisioner**: Docker mit Windows-Containern, PowerShell-Modul **BcContainerHelper**, VS Code als Administrator (Hosts-Datei), Azure CLI mit Erweiterung `azure-devops` und `az login`, die Credential-Datei `%USERPROFILE%\.bc-test-cred.xml` (`Get-Credential | Export-Clixml ...`) und optional `.devops/cosmo.json` im Repo (fehlt sie, fragt der Provisioner die Definition ab)
+- **Azure DevOps MCP** (`microsoft/azure-devops-mcp`) für Work Items und Pull Requests
+- **BCQuality** (Agent-Plugin) und der **AL Performance Analyzer** (MCP `al-performance`) für den Quality Reviewer
+- Optional: die `bc-*`-Skills der AL Copilot Skills Collection (VS-Code-Erweiterung von Fernando Artigas Alfonso, MIT-Lizenz). Sie sind **nicht** im Plugin enthalten, die Agenten nennen sie nur, wenn sie installiert sind.
+
+## Schnellstart
+
+1. Das App-Repo in VS Code öffnen (App- und Test-Ordner als Workspace-Ordner, sonst funktionieren `al_build`, Object Ninja und das Translation Center nicht).
+2. Im Chat den Agenten **AL Orchestrator** wählen und die Anforderung nennen:
+   ```text
+   Setze US 54428 um.
+   ```
+   oder ohne Work Item:
+   ```text
+   Beim Erstellen von Zahlungsavisen sollen Kreditoren ohne Bankkonto abgelehnt werden.
+   ```
+3. **Intake:** Der Orchestrator liest das Work Item, legt das Dossier `docs/features/54428-<slug>/` an und stellt seine Fragen in einer einzigen Nachricht: offene Änderungen im Arbeitsverzeichnis, PR-Ziel, Container (COSMO Alpaca oder Docker, falls nicht in `.al-agent-team.json`), wo die Tests laufen, Workflow (`standard` oder `contract-split`). Danach legt AL Delivery den Feature-Branch an, immer auf Basis von `main`/`master`; der Container wird im Hintergrund vorbereitet.
+4. **Phasen:** Anforderungen, Design und Testplan entstehen nacheinander. Nach jeder Phase kommt ein Gate mit Zusammenfassung, nummerierten offenen Punkten samt Vorschlag und der Frage "go / anpassen / stopp".
+5. **Implementierungs-Gate:** Vorher prüft der Alignment Reviewer, ob Anforderungen, Design und Testplan zusammenpassen. Erst nach deinem ausdrücklichen "go" schreibt der TDD Implementer die Tests (RED), dann den Code (GREEN). Jeder Schritt wird lokal committet.
+6. **Abschluss:** Dokumentation, Quality Review, Alignment-Prüfung, Spec-Sync. Dann das **Delivery-Gate** mit Build- und Testnachweis. Nach deinem "go" werden die Commits zu einem zusammengefasst, gepusht und der PR in Azure DevOps angelegt.
+7. Optional `/al-postmortem`, um Lehren aus dem Feature festzuhalten.
+
+Gepusht wird nie ohne dein ausdrückliches "go" am Delivery-Gate.
+
+## Ersteinrichtung im App-Repo
+
+Nichts davon ist Pflicht; was fehlt, fragt der Orchestrator beim ersten Feature ab.
+
+- **`.al-agent-team.json`** im Repo-Root: Azure-DevOps-Organisation und -Projekt, Container-Modus, Länderversion, App- und Test-Ordner, Sprache. Felder und Schema: Skill [al-team-config](skills/al-team-config/SKILL.md), Beispiel: [examples/zahlungsavis/.al-agent-team.json](examples/zahlungsavis/.al-agent-team.json). Fehlt die Datei, fragt der Orchestrator die nötigen Werte einmal ab und AL Delivery legt sie an.
+- **Constitution:** `/al-constitution` leitet die Regeln des Repos (Affix, ID-Bereiche, Permission Sets, Testregeln, verbotene Muster) aus `app.json`, Einstellungen und vorhandenem Code ab und fragt nur, was sich nicht ableiten lässt. Ergebnis: `docs/specs/constitution.md`.
+- **Lebende Specs** unter `docs/specs/` entstehen Feature für Feature beim Spec-Sync. Eine nachträgliche Komplettbeschreibung der App ist nicht nötig.
+- **Credential-Datei** für `al publishapp`/`al runtests` und den Docker Provisioner: einmal im eigenen Terminal `Get-Credential | Export-Clixml "$env:USERPROFILE\.bc-test-cred.xml"`. Ohne sie führt der Anwender die Tests im AL Test Tool selbst aus.
+
+## Workflows und Slash-Befehle
+
+| Situation | Was eingeben | Ablauf |
+| --- | --- | --- |
+| Neues Feature, kleine bis mittlere Änderung | Anforderung oder Work-Item-Nummer an den AL Orchestrator | Workflow `standard`: Requirements, Design, Testplan, TDD (RED, GREEN), Doku, Reviews, Spec-Sync, Delivery |
+| Neues Feature mit klarer öffentlicher API (Schnittstellen, Berechnungen, Integrationen) | wie oben; beim Intake `contract-split` wählen | Contract zuerst, dann schreiben Test Author und Implementer unabhängig voneinander; Integration Triage entscheidet bei roten Tests gegen die Spec |
+| Fehler in ausgeliefertem Verhalten | `/al-bugfix 54501` | Reproduktionstest muss auf dem aktuellen Code rot sein; Abweichung von der Spec → Code fixen, Lücke in der Spec → erst Spec ergänzen |
+| Triviale Änderung (Caption, ToolTip, Übersetzung, Analyzer-Warnung) | `/al-do-it ToolTip von Feld X korrigieren 54510` | Branch, Änderung, Build, Delivery-Gate. Bricht ab, wenn neue Objekte, Felder oder öffentliche Signaturen entstehen |
+| Feature unbeaufsichtigt bauen lassen | `/al-autopilot 54428` | Intake-Fragen am Anfang, danach entscheidet der AL Judge umkehrbare Punkte; hält bei allem anderen an und immer vor dem Push |
+| Offene Punkte an einem Gate nicht selbst entscheiden | `/al-judge` | Der Judge entscheidet nur Klasse-A-Punkte (umkehrbar, innerhalb von Spec und Constitution), der Rest bleibt bei dir |
+| Nach einem Feature | `/al-postmortem` | Lehren mit Belegen in `08-postmortem.md` |
+| Nach mehreren Features | `/al-harvest` | Wiederkehrende Muster, Vorschläge für Constitution und Plugin unter `docs/lessons/` |
+| Regeln des Repos festlegen oder ändern | `/al-constitution` bzw. `/al-constitution amend Testapp darf ...` | `docs/specs/constitution.md` mit Gate |
+| Code verstehen, ohne etwas zu ändern | Agent **AL Code Explainer** wählen | Erklärung für Anwender und Entwickler unter `docs/code-analysis/` |
+
+Slash-Befehle immer mit **AL Orchestrator** als ausgewähltem Agenten verwenden.
+
+Zwei Gates werden nie übersprungen: vor der Implementierung und vor dem Push. Einzige Ausnahme ist das Implementierungs-Gate unter `/al-autopilot`, wenn die Alignment-Prüfung sauber ist, keine Klärung offen ist und der Container läuft.
+
+## Am Gate antworten
+
+- **go** (oder "weiter", "ja"): die Phase ist abgenommen, die offenen Punkte gelten mit den vorgeschlagenen Standardwerten.
+- **anpassen** mit Bezug auf die Nummern: `anpassen: 2 bitte Buchungsdatum statt Belegdatum, 3 ok`. Der zuständige Agent überarbeitet sein Artefakt, danach kommt das Gate erneut.
+- **stopp**: der Orchestrator hält an; das Dossier bleibt, du kannst später weitermachen.
+- Fragen zum Inhalt sind jederzeit möglich; sie sind kein "go".
+
+Eine automatische Antwort des Frage-Werkzeugs ("user not available") zählt nie als "go". Dann entscheidet der AL Judge nur die umkehrbaren Punkte, und der Orchestrator wartet trotzdem auf dich.
+
+## Weiterarbeiten in einem neuen Chat
+
+Das Dossier ist der vollständige Stand. Nach jedem Gate mit Commit ist ein guter Zeitpunkt für einen neuen Chat oder `/compact`. Weiter geht es mit:
+
+```text
+Weiter mit docs/features/54428-avis-ohne-bankkonto/
+```
+
+Der Orchestrator liest `00-overview.md` (Phasenstatus, Kennzahlen, Gate-Log) und die Artefakte und macht an der offenen Phase weiter.
+
+## Fehlerbehebung
+
+| Symptom | Ursache und Lösung |
+| --- | --- |
+| Ein Agent meldet, ein Hook habe eine Aktion verweigert | Gewollt, die Meldung nennt die Regel. Entscheidungen stehen in `%TEMP%\al-agent-team-hooks.log`. Mit `AL_HOOK_DEBUG=1` wird jeder Aufruf protokolliert. Details: [docs/hooks.md](docs/hooks.md) |
+| Jeder Tool-Aufruf eines Agenten wird verweigert, im Harness-Log steht `Cannot find module` | Der Frontmatter-Hook findet das Skript nicht. VS Code neu laden (der `SessionStart`-Hook schreibt den Plugin-Pfad nach `%TEMP%\al-agent-team-root.txt`) und prüfen, ob das Plugin unter Chat → Zahnrad → Plugins aktiv ist |
+| "not allowed by current agent" beim Aufruf eines Unter-Agenten | Die Sitzung hat den Agenten nicht registriert. VS Code neu laden; der Orchestrator macht bis dahin ohne den Agenten weiter und sagt, was fehlt |
+| `al_build`, Object Ninja oder Translation Center reagieren nicht auf ein Repo | Der Ordner ist nicht im Workspace geöffnet. Ordner hinzufügen oder den Compile-Fallback (`al workspace compile`) akzeptieren |
+| Tests laufen nicht, der Implementer übergibt an dich | Credential-Datei fehlt, Container nicht erreichbar oder BC < 28. Tests im AL Test Tool ausführen und die Ergebnistabelle in den Chat kopieren |
+| Push wird verweigert: `has no "## Spec sync" section` | Der Spec-Sync fehlt. Den Orchestrator bitten, den Requirements Analyst im Modus `sync` laufen zu lassen |
+| Implementierung startet nicht: "NEEDS CLARIFICATION" | In `01-requirements.md` ist noch eine Frage offen. Am Gate beantworten |
+| Agenten erscheinen doppelt im Menü | Dieselben Agenten liegen zusätzlich unter `%APPDATA%\Code\User\prompts`. Eine Quelle deaktivieren |
+
+## Umstieg von 1.x
+
+Nichts zu tun. Laufende Dossiers ohne `**Workflow:**`-Zeile in `00-overview.md` laufen wie bisher weiter; alle neuen Prüfungen greifen erst bei neuen Dossiers. `.al-agent-team.json`, die Constitution und `docs/specs/` entstehen bei Bedarf. Was sich geändert hat, steht im [CHANGELOG](CHANGELOG.md).
+
+## Referenz
+
+### Agenten
 
 | Agent                    | Aufgabe                                                                           | Artefakt                   |
 | ------------------------ | --------------------------------------------------------------------------------- | -------------------------- |
@@ -18,7 +132,7 @@ Das Team arbeitet **spec-driven**: Jede Anforderung hat eine feste ID, Design, T
 | AL Alignment Reviewer    | Prüft, ob Spec, Design, (Contract,) Code und Tests dieselben Anforderungen mit derselben Bedeutung umsetzen; Modus `pre` vor der Implementierung, `post` nach dem Quality Review | `06b-alignment.md`         |
 | AL Delivery              | Branch (Basis immer master/main, PR-Ziel kann ein Release-Branch sein), Commits, Squash, Push und Azure-DevOps-PR (`branch`, `commit`, `deliver`) | `07-delivery.md`           |
 | AL Container Provisioner | BC-Sandbox-Container über COSMO Alpaca prüfen, starten, anlegen                   | -                          |
-| AL Docker Provisioner    | Lokalen BC-Container mit BcContainerHelper aus `.devops/cosmo.json` anlegen (fehlt die Datei, fragt er BC-Version, Länderversion und die Apps aus den Artifact-Feeds als Auswahl ab), Azure-DevOps-Abhängigkeiten installieren, `launch.json` von app und test umstellen, Container-Bestand prüfen und Überflüssiges nach Rückfrage löschen | -                          |
+| AL Docker Provisioner    | Lokalen BC-Container mit BcContainerHelper anlegen (Definition aus `.devops/cosmo.json` oder per Abfrage), Abhängigkeiten aus den Artifact-Feeds installieren, `launch.json` umstellen, überflüssige Container nach Rückfrage löschen | -                          |
 | AL Code Explainer        | Eigenständig, nicht im Ablauf: Standard-Code und Anpassungen für Anwender und Entwickler erklären (Text, Mermaid) | `docs/code-analysis/<thema>/` |
 | AL Contract Designer     | Contract-Split: öffentliche API als kompilierende Stubs, Datenvertrag, Fehler-Labels, Seams, reservierte IDs | `02b-contract.md`          |
 | AL Test Author           | Contract-Split: Tests nur aus Spec, Contract und Testplan, ohne den Produktivcode zu sehen; RED gegen die Stubs | `04a-test-log.md`          |
@@ -28,7 +142,7 @@ Das Team arbeitet **spec-driven**: Jede Anforderung hat eine feste ID, Design, T
 | AL Judge                 | Entscheidet offene Punkte, die umkehrbar und innerhalb von Spec und Constitution sind (Klasse A), eskaliert den Rest | Einträge im Gate-Log       |
 | AL Retrospective         | Postmortem eines Dossiers, Harvest über alle Postmortems und neue Anforderungen | `08-postmortem.md`, `docs/lessons/` |
 
-Ablauf (Workflow `standard`): Requirements (Delta-Spec), Design, Test Plan, Alignment `pre`, Implementierung (RED, GREEN, optional Refactor), Dokumentation, Quality Review, Alignment `post`, Spec-Sync, Delivery, optional Postmortem. Im Workflow `contract-split` ersetzen Contract Designer, Test Author, Test Reviewer, Implementer und Integration Triage die Implementierungsphase. Zwei Gates werden nie übersprungen: vor der Implementierung und vor dem Push/PR. Einzige Ausnahme: das Implementierungs-Gate unter `/al-autopilot`, wenn der Alignment-Check sauber ist (siehe unten). Beim Intake fragt der Orchestrator einmal, ob ein COSMO-Alpaca- oder ein lokaler Docker-Container verwendet wird, trägt die Antwort in `00-overview.md` ein und ruft danach den passenden Provisioner auf.
+### Modelle
 
 Modelle pro Rolle (erstes verfügbares Modell der Liste gilt, `model:` im Frontmatter):
 
@@ -49,7 +163,7 @@ Modelle pro Rolle (erstes verfügbares Modell der Liste gilt, `model:` im Frontm
 
 Die Modellnamen müssen exakt den Namen in der Modellauswahl entsprechen. Ist ein Modell in eurer Copilot-Policy nicht freigegeben, die Liste in der Agent-Datei anpassen.
 
-## Skills
+### Skills
 
 Detailregeln liegen in Skills und werden von den Agenten erst an der passenden Stelle gelesen. Das hält die Agent-Dateien klein. Rollen, Modi, Ausgabe-Templates und die harten Sicherheitsregeln (kein Push im `commit`-Modus, die zwei Gates) bleiben in den Agent-Dateien.
 
@@ -69,22 +183,10 @@ Detailregeln liegen in Skills und werden von den Agenten erst an der passenden S
 | `al-intake`                  | Work Item lesen, Intake-Prüfungen (WIP, Ordner, Multi-Repo, Testort, Basis/Ziel, Container, Workflow), Overview-Vorlage, Container im Hintergrund, lange Sitzungen | Orchestrator |
 | `al-gates`                   | Gate-Format, automatische Nicht-Antworten, Commit-Bündelung, Ablauf des Implementierungs-Gates, Evidenz-Checkliste des Delivery-Gates | Orchestrator |
 | `al-docker-container-definition` | Container-Definition erfragen, wenn `.devops/cosmo.json` fehlt                  | Docker Provisioner                    |
+| `al-team-config`             | Team-Einstellungen aus `.al-agent-team.json`, Reihenfolge beim Nachschlagen        | Orchestrator, Delivery, Docker Provisioner, Doc Writer |
+| `al-do-it`, `al-bugfix`, `al-autopilot`, `al-judge`, `al-postmortem`, `al-harvest`, `al-constitution` | Abläufe der Slash-Befehle (siehe oben) | Orchestrator, Judge, Retrospective, Architect |
 
-### Slash-Befehle
-
-Diese Skills ruft der Anwender im Chat mit **AL Orchestrator** als ausgewähltem Agenten auf:
-
-| Befehl | Zweck |
-| --- | --- |
-| `/al-do-it` | Kurzer Ablauf ohne Spec für triviale Änderungen (Caption, ToolTip, Übersetzung, Analyzer-Warnung). Der Stop-Hook bricht ab, wenn neue Objekte, Felder, Enum-Werte, öffentliche Signaturen oder Events entstehen |
-| `/al-bugfix` | Wie der Spec-Ablauf, beginnt aber mit einem Reproduktionstest, der auf dem aktuellen Code rot sein muss, und klärt: Abweichung von der Spec oder Lücke in der Spec |
-| `/al-autopilot` | Unbeaufsichtigter Durchlauf bis zum Delivery-Gate; der Judge entscheidet Klasse-A-Fragen, alles andere hält den Lauf an. Push und PR gibt immer ein Mensch frei |
-| `/al-judge` | Die offenen Entscheidungen des aktuellen Gates vom AL Judge entscheiden lassen (nur Klasse A) |
-| `/al-postmortem` | Ein Dossier auswerten und Lessons Learned mit Belegen und Ziel (Constitution, Skill, Agent) festhalten |
-| `/al-harvest` | Postmortems und neue Anforderungen seit dem letzten Harvest sammeln, wiederkehrende Muster finden, Vorschläge für Constitution und Plugin schreiben |
-| `/al-constitution` | Die Constitution des Repos anlegen oder ändern |
-
-## Spec Driven Development
+### Spec-Format
 
 **Dateien im App-Repo:**
 
@@ -108,87 +210,19 @@ docs/lessons/                     # Harvest-Ergebnisse und Harvest-Log
 
 **Contract-Split:** Test Author und Implementer sehen den Code des anderen nicht. Die Hooks sperren für sie Lesen, Suchen, Bearbeiten und gängige Terminal-Lesebefehle (`cat`, `Get-Content`, `git show/diff/log`) auf dem Ordner und den Dossier-Dateien der Gegenseite, ebenso Prism. Der Implementer darf keine Tests ausführen, weil die Testausgabe die Tests verrät. Die Integration Triage gibt jeder Seite nur Anforderungs-ID und erwartetes Verhalten weiter. Ändert sich der Contract, geht das über den Contract Designer (Modus `amend`) und ein Gate.
 
-## Hooks (Preview)
+### Hooks
 
-Ein Skript ([scripts/al-hook.cjs](scripts/al-hook.cjs), benötigt Node.js) erzwingt Regeln, die vorher nur als Prompt-Text standen. Zwei Stellen definieren die Hooks:
-
-- **Plugin-weit** in [com.github.copilot/hooks/hooks.json](com.github.copilot/hooks/hooks.json): gilt für alle Agenten und Sitzungen, solange das Plugin aktiv ist.
-- **Pro Agent** im Frontmatter (`hooks:`) der Agent-Datei: läuft nur, solange dieser Agent aktiv ist (auch als Unter-Agent).
-
-Die Hooks laufen im neuen Copilot-Harness (Copilot CLI/SDK, auch in VS Code) und im bisherigen VS-Code-Harness. Sie brauchen einen vertrauenswürdigen Workspace. `hooks.json` nutzt die PascalCase-Ereignisnamen, daher liefert der Harness das VS-Code-kompatible Payload (`tool_name`, `tool_input`) mit Claude-Toolnamen (`Bash`, `Edit`, `Write`). Das Skript versteht zusätzlich das camelCase-Payload (`toolName`, `toolArgs`).
-
-Wichtig im neuen Harness:
-
-- `preToolUse`-Command-Hooks sind **fail-closed**: Bricht der Hook-Befehl ab (Exit ≠ 0), wird das Tool verweigert. Nur Timeouts lassen den Aufruf durch.
-- `${PLUGIN_ROOT}` wird nur in `hooks.json` ersetzt, nicht in Agent-Frontmatter-Hooks. Deren Pfade lösen sich vom Repository-Root auf. Ein Frontmatter-Befehl `node ${PLUGIN_ROOT}/scripts/al-hook.cjs …` endet unter Windows in `Cannot find module 'C:\scripts\al-hook.cjs'` und sperrt damit **jeden** Tool-Aufruf des Agenten, auch `task_complete`. Der `SessionStart`-Hook in `hooks.json` schreibt deshalb den Plugin-Pfad nach `%TEMP%\al-agent-team-root.txt`. Die Agent-Hooks starten das Skript über einen kurzen `node -e`-Aufruf, der es über `PLUGIN_ROOT`, diese Datei oder die Plugin-Ordner unter `%USERPROFILE%\.vscode\agent-plugins` bzw. `.copilot\installed-plugins` findet. Erst wenn alles fehlschlägt, wird der Aufruf mit einer klaren Meldung verweigert.
-- Agent-Profile gelten nur für den eigenen Agenten: Tool-Aufrufe von Unter-Agenten (erkannt an `agent_type`) prüft das Orchestrator-Profil nicht mehr.
-- `ask` wird im Autopilot-Modus als `deny` behandelt (z. B. bei `git push`).
-- Fehler der Hook-Befehle stehen im Harness-Log unter `%USERPROFILE%\.copilot\logs` (`[rust:hooks] Error in preToolUse hook from "agent" (fail-closed)`).
-
-| Wo                                    | Hook           | Wirkung                                                                                                                                                    |
-| ------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `hooks.json` (alle)                   | `PreToolUse`   | `git push` fragt immer nach, Force-Push und `--no-verify` werden blockiert, `git add *.app` ebenfalls                                                      |
-| `hooks.json` (Unter-Agenten)          | `SubagentStop` | Requirements, Architect, Test Planner, Doc Writer und Quality Reviewer: Artefakt (`01`, `02`, `03`, `05`, `06`) muss existieren und die Pflichtabschnitte enthalten. TDD Implementer: der GREEN-Abschnitt braucht Evidenz, und im geänderten AL-Code darf kein `Assert.IsTrue(true` stehen. Der Agent wird über `agent_type` erkannt. **Spec-driven** (nur Dossiers mit `**Workflow:**`): jede Anforderung in 01 hat eine gültige ID und ein GIVEN/WHEN/THEN; jede aktive ID steht im Design, in der Coverage-Matrix, im Contract, im Test-Review und in `06b-alignment.md`; nach RED trägt für jede aktive ID mindestens ein Test `// [SCENARIO <ID>]`; Contract-Split-Artefakte (`02b`, `04a`–`04d`) haben ihre Pflichtabschnitte; bei `do-it` keine neuen Objekte, Felder, Enum-Werte, öffentlichen Signaturen oder Events im Arbeitsverzeichnis |
-| AL Delivery                           | `PreToolUse`   | zusätzlich: `az`-CLI blockiert, pauschales `git add` und `reset --hard` fragen nach, keine `.al`-Bearbeitung                                               |
-| AL Orchestrator                       | `PreToolUse`   | darf nur `00-overview.md` bearbeiten, kein schreibendes Git                                                                                                |
-| AL Quality Reviewer                   | `PreToolUse`   | kein `fix_al_file`/`fix_al_workspace`, nur `06-quality-review.md` bearbeiten                                                                               |
-| AL Container Provisioner              | `PreToolUse`   | nur `launch.json` bearbeiten, kein schreibendes Git, kein `docker run`                                                                                     |
-| AL Docker Provisioner                 | `PreToolUse`   | nur `launch.json` bearbeiten, kein schreibendes Git, kein `docker run`/`compose` und kein `prune`; `Remove-BcContainer` und `docker rm` fragen nach |
-| AL Code Explainer                     | `PreToolUse`   | nur Markdown unter `docs/code-analysis/` bearbeiten                                                                                                        |
-| AL Orchestrator (zusätzlich)          | `PreToolUse`   | kein Aufruf von TDD Implementer, Implementer, Contract Designer oder Test Author, solange `01-requirements.md` noch `[NEEDS CLARIFICATION]` enthält |
-| AL Delivery (zusätzlich)              | `PreToolUse`   | `git push` wird verweigert, wenn `01-requirements.md` keinen Abschnitt `## Spec sync` hat (nicht bei Workflow `do-it`) |
-| AL Test Author, AL Test Reviewer      | `PreToolUse`   | kein Lesen/Suchen im App-Ordner und in `02-design.md`, `04b-*`, `04c-triage.md`, `04c-to-implementer.md`, `06b-*`; keine Suche ohne Pfad; kein `git diff/show/log`; kein Prism; bearbeiten nur Test-Ordner + `04a` bzw. `04d` |
-| AL Implementer                        | `PreToolUse`   | kein Lesen/Suchen im Test-Ordner und in `03-test-plan.md`, `04a-*`, `04d-*`, `04c-triage.md`, `04c-to-test-author.md`, `06b-*`; keine Testläufe; bearbeiten nur App-Ordner + `04b` |
-| AL Contract Designer                  | `PreToolUse`   | bearbeiten nur App-Ordner + `02b-contract.md`, kein schreibendes Git                                                                                        |
-| AL Integration Triage, AL Alignment Reviewer, AL Judge, AL Retrospective | `PreToolUse` | nur die eigenen Artefakte bearbeiten (Judge: gar nichts), kein schreibendes Git |
-
-Der Stop-Check blockiert pro Beendigung höchstens einmal (`stop_hook_active`). Das Skript läuft bei internen Fehlern ohne Blockade weiter. Entscheidungen stehen in `%TEMP%\al-agent-team-hooks.log`. Mit der Umgebungsvariable `AL_HOOK_DEBUG=1` wird jeder Aufruf protokolliert, so lassen sich echte Tool-Namen und Eingaben prüfen.
-
-## Installation
-
-1. In den VS-Code-Einstellungen `chat.plugins.enabled` aktivieren.
-2. Befehlspalette: **Chat: Install Plugin From Source**, Repo-URL `https://github.com/matthiasrabus/AL-Agenten-Team-VSC` eingeben.
-   Alternativ lokal klonen und in den Einstellungen eintragen:
-   ```jsonc
-   "chat.pluginLocations": { "C:\\Pfad\\zu\\AL-Agenten-Team-VSC": true }
-   ```
-3. Prüfen: Chat, Zahnrad, Plugins. Danach im Agent-Auswahlmenü **AL Orchestrator** wählen.
-
-Wenn dieselben Agenten schon als Benutzer-Agenten unter `%APPDATA%\Code\User\prompts` liegen, erscheinen sie doppelt. Eine der beiden Quellen deaktivieren.
-
-## Benutzung
-
-Dem **AL Orchestrator** die Anforderung oder die Work-Item-Nummer nennen. Er legt das Dossier an, erzeugt den Feature-Branch und ruft die anderen Agenten als Unter-Agenten auf. Jede Phase endet mit einer Zusammenfassung, den offenen Entscheidungen samt Vorschlag und der Frage nach "go / anpassen / stopp".
-
-## Voraussetzungen
-
-Die Agenten nutzen Werkzeuge, die dieses Plugin **nicht** mitbringt:
-
-- **AL Language Extension** (`al_build`, `al_publish`, `al_downloadsymbols`, `al_symbolsearch`, Translation Center)
-- **AL Tool** (`al`, NuGet-Paket `Microsoft.Dynamics.BusinessCentral.Development.Tools`, `dotnet tool install --global ...`) als Compile-Fallback außerhalb des Workspaces; `al runtests` und `--errorlogdirectory` gibt es erst ab BC 28
-- **AL Object ID Ninja** (Objekt-IDs reservieren)
-- **COSMO Alpaca** (Container-Werkzeuge, nur für den Container Provisioner)
-- Für den **Docker Provisioner**: Docker mit Windows-Containern, PowerShell-Modul **BcContainerHelper**, VS Code als Administrator (Hosts-Datei), Azure CLI mit Erweiterung `azure-devops` und `az login`, die Credential-Datei `%USERPROFILE%\.bc-test-cred.xml` (`Get-Credential | Export-Clixml ...`) und `.devops/cosmo.json` im Repo
-- **Azure DevOps MCP** (`microsoft/azure-devops-mcp`) für Work Items und Pull Requests
-- **BCQuality** (Agent-Plugin) und der **AL Performance Analyzer** (MCP `al-performance`) für den Quality Reviewer
-- Optional: die `bc-*`-Skills der AL Copilot Skills Collection (VS-Code-Erweiterung von Fernando Artigas Alfonso, MIT-Lizenz). Sie sind **nicht** im Plugin enthalten, die Agenten nennen sie nur, wenn sie installiert sind.
-
-## Enthaltene Skills
-
-| Skill                 | Zweck                                                                                                                                                   |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `feature-pr-workflow` | Feature-Branch, Commit unter der korrekten Git-Identität, Push und Azure-DevOps-PR mit wählbarem Zielbranch und Auto-Complete (vom AL Delivery genutzt) |
-
-Das Skill enthält Beispiele mit B.i.Team-Organisation, Projekt und Repo-Namen. Für andere Teams die Standardwerte im Skill anpassen.
+Ein Node-Skript setzt Regeln durch, die vorher nur als Prompt-Text standen: kein Push ohne Rückfrage, keine Code-Änderungen durch Reviewer oder Orchestrator, Isolation im Contract-Split, Pflichtabschnitte und Anforderungs-IDs in den Artefakten, kein Push vor dem Spec-Sync. Aufbau, alle Regeln und Fehlersuche: [docs/hooks.md](docs/hooks.md).
 
 ## Bekannte Einschränkungen
 
 - **Tests ausführen:** Auf BC unter Version 28 steht `runTests` oft nicht zur Verfügung. Dann führt der Anwender den AL Test Tool selbst aus, und die Agenten liefern pro Test eine RED/GREEN-Erwartung. Die COSMO-Alpaca-Erweiterung (v1.29.0) hat kein Werkzeug zum Ausführen von Tests und deployt keine lokale `.app`.
 - **Nur VS Code:** Die Agenten verwenden VS-Code-spezifische Werkzeuge und Frontmatter-Felder. Für die Copilot CLI wäre eine eigene, schlankere Fassung nötig.
-- **Größe der Agenten:** `node scripts/check-agent-size.cjs` zeigt den Prompt-Text jedes Agenten und Skills. Über 15.000 Zeichen gibt es eine Warnung, über 30.000 (die Grenze, die GitHub für Agenten nennt) einen Fehler. Die GitHub Action `Agent size` führt die Prüfung bei jedem PR aus, der Agenten oder Skills ändert. Neue Regeln gehören in Skills; in den Agent-Dateien bleiben Rolle, Modi, Ausgabe-Vorlage und harte Sicherheitsregeln.
 - **Isolation im Contract-Split ist "best effort":** Die Hooks sperren Werkzeugaufrufe, aber VS Code kann eine geöffnete Editor-Datei als Kontext anhängen. Während der Implementer läuft, keine Testdateien geöffnet lassen, und umgekehrt. Harte Trennung bieten nur getrennte git worktrees (Sparse Checkout ohne den Ordner der Gegenseite).
-- **Hook-Payload für Unter-Agenten-Aufrufe:** Die Sperre bei offenen `[NEEDS CLARIFICATION]` erkennt den Aufruf am Tool-Namen (`runSubagent`, `agent`, `task`) und am Agentennamen im Payload. Mit `AL_HOOK_DEBUG=1` prüfen, ob euer Harness diese Werte liefert.
+- **Hook-Payload:** Die Regeln der reinen Unter-Agenten hängen davon ab, dass der Harness `agent_type` mitliefert; die Sperre bei offenen `[NEEDS CLARIFICATION]` erkennt den Unter-Agenten-Aufruf am Tool-Namen (`runSubagent`, `agent`, `task`). Beides mit `AL_HOOK_DEBUG=1` prüfen, siehe [docs/hooks.md](docs/hooks.md).
 
-## Aktualisieren
+## Für Maintainer
 
-Version in `plugin.json` erhöhen, pushen, dann in VS Code **Extensions: Check for Extension Updates** ausführen.
+- **Prüfungen:** `node scripts/test-hook.cjs` (Hook-Tests, auch über `examples/`) und `node scripts/check-agent-size.cjs` (Prompt-Text pro Agent und Skill: Warnung über 15.000 Zeichen, Fehler über 30.000, die Grenze, die GitHub für Agenten nennt). Die GitHub Action „Checks“ führt beide bei jedem PR aus, der Agenten, Skills, Skripte oder Beispiele ändert.
+- **Wo neue Regeln hingehören:** in Skills. In den Agent-Dateien bleiben Rolle, Modi, Ausgabe-Vorlage und harte Sicherheitsregeln. `/al-harvest` schlägt Änderungen in genau dieser Form vor.
+- **Release:** `version` in `plugin.json` erhöhen, Eintrag im [CHANGELOG](CHANGELOG.md), pushen. Anwender holen die neue Version in VS Code mit **Extensions: Check for Extension Updates**.
