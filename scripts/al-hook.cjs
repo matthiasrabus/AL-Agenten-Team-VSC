@@ -119,17 +119,35 @@ const PROFILE_AGENT = {
   explainer: /explainer/i,
 };
 
+// "guard auto" (hooks.json) picks the profile from agent_type, so subagent-only agents need no frontmatter hook.
+// Agents a user can select directly keep their frontmatter hook (a top-level agent's calls carry no agent_type);
+// auto skips them to avoid running their rules twice.
+const AUTO_ORDER = ['test-author', 'test-reviewer', 'alignment', 'triage', 'contract', 'implementer', 'delivery', 'reviewer', 'judge', 'retro'];
+const FRONTMATTER_PROFILES = new Set(['orchestrator', 'explainer', 'provisioner', 'docker']);
+
+function matchesAgent(key, agent) {
+  const owner = PROFILE_AGENT[key];
+  return !!owner && (typeof owner === 'function' ? owner(agent) : owner.test(agent));
+}
+
+function autoProfile(agent) {
+  if (!agent) return null;
+  if ([...FRONTMATTER_PROFILES].some(k => matchesAgent(k, agent))) return null;
+  return AUTO_ORDER.find(k => matchesAgent(k, agent)) || null;
+}
+
 function guard(ev) {
   const name = String(ev.tool_name || '');
-  const owner = PROFILE_AGENT[profile];
   const agent = String(ev.agent_type || '');
-  if (owner && agent && !(typeof owner === 'function' ? owner(agent) : owner.test(agent))) return;
+  const active = profile === 'auto' ? autoProfile(agent) : profile;
+  if (!active) return;
+  if (profile !== 'auto' && PROFILE_AGENT[profile] && agent && !matchesAgent(profile, agent)) return;
   const cmd = commandOf(ev);
   const isEdit = EDIT_TOOL.test(name);
   const paths = isEdit ? editedPaths(ev) : [];
   const isRead = !isEdit && READ_TOOL.test(name);
   const readPaths = isRead ? readTargets(ev) : [];
-  const rules = PROFILES[profile];
+  const rules = PROFILES[active];
   if (!rules) return;
   let cached;
   const info = () => (cached === undefined ? (cached = workspaceInfo(ev)) : cached);

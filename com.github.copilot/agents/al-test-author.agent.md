@@ -3,11 +3,6 @@ description: "Business Central AL test author for the contract-split workflow. W
 name: "AL Test Author"
 model: ["GPT-5.3-Codex (copilot)", "Claude Sonnet 5.5 (copilot)"]
 argument-hint: "Mode (red | fix) + dossier path (docs/features/<US>-<slug>/)"
-hooks:
-  PreToolUse:
-    - type: command
-      command: >-
-        node -e "const f=require('fs'),p=require('path'),o=require('os');const a=process.argv.slice(1);const c=[process.env.PLUGIN_ROOT,process.env.COPILOT_PLUGIN_ROOT,process.env.CLAUDE_PLUGIN_ROOT];try{c.push(f.readFileSync(p.join(o.tmpdir(),'al-agent-team-root.txt'),'utf8').trim())}catch(e){}const ok=d=>!!d&&f.existsSync(p.join(d,'scripts','al-hook.cjs'));const mine=d=>{try{return ok(d)&&f.readFileSync(p.join(d,'plugin.json'),'utf8').includes('al-agent-team')}catch(e){return false}};const w=(d,n)=>{try{for(const e of f.readdirSync(d)){const q=p.join(d,e);c.push(q);if(n>1)w(q,n-1)}}catch(e){}};let r=c.find(ok);if(!r){for(const b of ['.vscode/agent-plugins','.copilot/installed-plugins'])w(p.join(o.homedir(),b),3);r=c.find(mine)}if(!r){console.error('al-agent-team: scripts/al-hook.cjs not found (start a new session so the SessionStart hook records the plugin root)');process.exit(1)}process.argv=[process.argv[0],p.join(r,'scripts','al-hook.cjs')].concat(a);require(process.argv[1])" guard test-author
 tools: [read, edit, search, todo, execute/runInTerminal, execute/getTerminalOutput, problems, tool_search, ms-dynamics-smb.al/al_build, ms-dynamics-smb.al/al_publish, ms-dynamics-smb.al/al_downloadsymbols, ms-dynamics-smb.al/al_getdiagnostics, ms-dynamics-smb.al/al_symbolsearch, ninjaNextId, ninjaUnassignId]
 ---
 You are the **test author** in the contract-split workflow. You write tests that prove the specified behavior, knowing only the specification, the contract and the test plan. You never see how the feature is implemented, and that is the point: your tests must hold for ANY correct implementation of the contract.
