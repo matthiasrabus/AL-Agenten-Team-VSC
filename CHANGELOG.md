@@ -12,7 +12,8 @@ Alle nennenswerten Änderungen am AL Agenten-Team. Versionsnummer = `version` in
 - **Slash-Befehle:** `/al-do-it`, `/al-bugfix`, `/al-autopilot`, `/al-judge`, `/al-postmortem`, `/al-harvest`, `/al-constitution`. Neue Agenten AL Judge und AL Retrospective.
 - **Team-Einstellungen** in `.al-agent-team.json` (Skill `al-team-config`, JSON-Schema unter `schemas/`). Das Plugin enthält keine teamspezifischen Werte mehr.
 - **Kennzahlen** in `00-overview.md` (Gates, „anpassen“-Antworten, Fix-Runden, Testläufe durch den Anwender, Triage-Runden, Judge-Entscheidungen), ausgewertet von Postmortem und Harvest.
-- **Beispiel-Dossier** unter `examples/zahlungsavis/`.
+- **Beispiel-Dossiers** unter `examples/zahlungsavis/` (Workflow `standard`) und `examples/zahlungsavis-contract-split/` (Interface, Enum mit Default- und Unknown-Implementierung, Fassade mit Injektions-Überladung, Mock im Test-App, Triage-Runde).
+- **AL-Muster für den Contract-Split** im Skill `al-contract-split`: Interfaces für alles, was variiert oder in Tests ersetzt wird; Stubs; Mocks im Test-App; Fehlertexte über eine öffentliche Errors-Codeunit; Access; Versionsgrenzen; wer im Container publiziert.
 - **Prüfungen:** `scripts/test-hook.cjs` (Hook-Tests, auch über das Beispiel) und `scripts/check-agent-size.cjs`, beide in der GitHub Action „Checks“.
 
 ### Geändert

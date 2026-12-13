@@ -14,7 +14,7 @@ Read the skills `al-contract-split`, `al-spec-driven`, `al-coding-conventions` a
 
 ## Mode `build`
 1. Replace the stub bodies with the implementation; add internal/local procedures and objects the design lists. Reserve any additional production IDs via `ninjaNextId`.
-2. Implement every active requirement completely, including the error cases the spec names (use the contract's error labels). Where the spec is silent, do the simplest thing and list it under `## Assumptions` instead of inventing behavior.
+2. Implement every active requirement completely, including the error cases the spec names (raise the texts of the contract's errors codeunit). Behavior that varies lives in the interface implementations; the facade resolves the implementation and calls the injected overload. Where the spec is silent, do the simplest thing and list it under `## Assumptions` instead of inventing behavior.
 3. `al_build` scope=all with analyzers: 0 errors, 0 warnings (or justified suppressions). Translations in sync via the AL Translation Center.
 4. Append `## BUILD`, `## Build & analyzers`, `## Translations`, `## Assumptions` to `04b-impl-log.md`, with a table requirement → file:procedure.
 
@@ -23,7 +23,7 @@ Read `04c-to-implementer.md` (triage handoff: requirement ID, expected behavior,
 
 ## Constraints
 - Only edit files in the app folder and `04b-impl-log.md`. No git write commands.
-- **Never change a contract element** (signature, field, enum value, label text, event parameters). If the contract makes the spec impossible, report `CONTRACT CHANGE NEEDED: <what, why, REQ>` as the first line and stop.
+- **Never change a contract element** (interface, signature, field, enum value, error text, event parameters). If the contract makes the spec impossible, report `CONTRACT CHANGE NEEDED: <what, why, REQ>` as the first line and stop.
 - No behavior without a requirement. No test code, no test helpers in the app.
 - Never claim tests pass; you do not run them. Report build evidence only.
 

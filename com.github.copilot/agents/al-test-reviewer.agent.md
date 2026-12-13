@@ -14,7 +14,7 @@ Same as the Test Author: `00-overview.md`, `01-requirements.md`, `02b-contract.m
 
 ## Checks
 1. **Coverage**: every active requirement has at least one test tagged `// [SCENARIO <ID>]`, every GIVEN/WHEN/THEN of the requirement (including the error case) is exercised.
-2. **Assertions**: observable behavior only (records, fields, contract error labels, events). Flag assertions on internal state, on copied error strings instead of the label, and weak assertions (`Assert.IsTrue(Count > 0)` where the spec says exactly one).
+2. **Assertions**: observable behavior only (records, fields, contract error texts, events, calls recorded by a mock). Flag assertions on internal state, on copied error strings instead of the errors codeunit, tests that reach an implementation instead of the facade, and weak assertions (`Assert.IsTrue(Count > 0)` where the spec says exactly one).
 3. **Discrimination**: for each test, name one plausible wrong implementation (off-by-one, missing error branch, stored although it should not be) and check that the test would fail on it. A test that no wrong implementation can fail is a finding.
 4. **Spec fidelity**: tests asserting behavior no requirement states (silent requirements); tests contradicting the requirement.
 5. **Contract only**: tests call only contract procedures and use contract data; no dependency on internals.

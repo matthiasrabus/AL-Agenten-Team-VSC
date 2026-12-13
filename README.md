@@ -6,7 +6,7 @@ Das Team arbeitet **spec-driven**: Jede Anforderung hat eine feste ID, Design, T
 
 **Inhalt:** [Installation](#installation) · [Schnellstart](#schnellstart) · [Ersteinrichtung im App-Repo](#ersteinrichtung-im-app-repo) · [Workflows und Slash-Befehle](#workflows-und-slash-befehle) · [Am Gate antworten](#am-gate-antworten) · [Weiterarbeiten in einem neuen Chat](#weiterarbeiten-in-einem-neuen-chat) · [Fehlerbehebung](#fehlerbehebung) · [Umstieg von 1.x](#umstieg-von-1x) · [Referenz](#referenz) · [Bekannte Einschränkungen](#bekannte-einschränkungen) · [Für Maintainer](#für-maintainer)
 
-Ein vollständiges Beispiel-Feature liegt unter [examples/zahlungsavis](examples/zahlungsavis/README.md).
+Zwei vollständige Beispiel-Features: [examples/zahlungsavis](examples/zahlungsavis/README.md) im Workflow `standard` und [examples/zahlungsavis-contract-split](examples/zahlungsavis-contract-split/README.md) im Workflow `contract-split` mit Interfaces, Mock und einer Triage-Runde.
 
 ## Installation
 

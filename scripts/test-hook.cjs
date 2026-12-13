@@ -201,7 +201,12 @@ if (fs.existsSync(examplesDir)) {
     fs.cpSync(path.join(examplesDir, ex.name), exRepo, { recursive: true });
     git(exRepo, 'add', '-A');
     git(exRepo, 'commit', '-qm', 'example');
-    const agents = ['AL Requirements Analyst', 'AL Solution Architect', 'AL Test Planner', 'AL TDD Implementer', 'AL Documentation Writer', 'AL Quality Reviewer', 'AL Alignment Reviewer'];
+    const overviews = fs.readdirSync(path.join(exRepo, 'docs', 'features')).map(d => fs.readFileSync(path.join(exRepo, 'docs', 'features', d, '00-overview.md'), 'utf8'));
+    const split = overviews.some(t => /\*\*Workflow:\*\*\s*contract-split/.test(t));
+    const common = ['AL Requirements Analyst', 'AL Solution Architect', 'AL Test Planner', 'AL Documentation Writer', 'AL Quality Reviewer', 'AL Alignment Reviewer'];
+    const agents = split
+      ? [...common, 'AL Contract Designer', 'AL Test Author', 'AL Test Reviewer', 'AL Implementer', 'AL Integration Triage']
+      : [...common, 'AL TDD Implementer'];
     for (const a of agents) expect(`example ${ex.name}: ${a}`, exRepo, 'stop', 'auto', stopAs(a), 'pass');
     expect(`example ${ex.name}: push allowed after spec sync`, exRepo, 'guard', 'auto', tool('AL Delivery', 'run_in_terminal', { command: 'git push -u origin HEAD' }), 'ask');
   }

@@ -1,0 +1,9 @@
+{
+  "$schema": "https://raw.githubusercontent.com/matthiasrabus/AL-Agenten-Team-VSC/main/schemas/al-agent-team.schema.json",
+  "azureDevOps": { "organization": "contoso", "project": "ERP", "repository": "PaymentAdvice" },
+  "git": { "genericAuthorNames": ["Developer", "ERP Dev"] },
+  "pullRequest": { "mergeStrategy": "squash", "deleteSourceBranch": "defaultTargetOnly", "workItemLinkType": "Related" },
+  "container": { "mode": "docker", "country": "de" },
+  "folders": { "app": "app", "test": "test" },
+  "language": "de"
+}

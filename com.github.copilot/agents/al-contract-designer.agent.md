@@ -16,12 +16,12 @@ Read the skills `al-contract-split` and `al-spec-driven` first, then `al-coding-
 1. Determine the app folder and test folder from `00-overview.md` (`**App folder:**`, `**Test folder:**`); if missing, detect them from the `app.json` files and report them so the orchestrator writes them into the overview.
 2. Reserve all production object IDs via `ninjaNextId` (the app's `idRanges`). Never hardcode IDs.
 3. Write the contract objects in the app folder, one object per file, following the design's object inventory:
-   - interfaces; codeunits with the public procedures, `Access = Internal` / `local` for everything the tests must not call
-   - stub bodies: `Error(NotImplementedErr)` (a `Label` with `Locked = true`) for procedures without return value; for procedures with a return value, return a neutral default so tests fail at their assertion
+   - follow the AL patterns of skill `al-contract-split`: an interface per capability that varies or must be replaced in tests, an enum implementing it (with `DefaultImplementation` and `UnknownValueImplementation` when extensible), a public facade codeunit whose procedures have an overload taking the dependency as `Interface` parameter, implementing codeunits with `Access = Internal`
+   - stub bodies: `Error(NotImplementedErr)` (a `Label` with `Locked = true`) as the first statement of every facade procedure and every interface implementation; `var` parameters stay unassigned
    - tables, table extensions, fields, keys, enums and enum values the spec's observable behavior needs; field triggers and validation logic stay empty (behavior belongs to the implementer)
    - event publishers with full parameters
-   - every user-facing error/message the spec mentions as a named `Label` with caption and `Comment` per `al-coding-conventions`
-   - seams (interface + default implementation stub, or `SingleInstance` override) for HTTP, time, number series and anything else tests must replace
+   - every user-facing error/message the spec mentions as a public procedure of an errors codeunit that returns the text (labels with `Comment` per `al-coding-conventions` inside it); the stub of that codeunit already returns the real text
+   - seams = the interfaces and injected overloads above, for HTTP, time, number series and anything else tests must replace; a `SingleInstance` override only where no interface is possible, with the reason
    - permission-set entries for the new objects
 4. `al_build` the app (scope current): 0 errors; analyzer warnings caused by stub bodies are acceptable and listed.
 5. Write `02b-contract.md`. Repeat EVERY signature verbatim, because the Test Author does not read the app folder.
@@ -57,11 +57,11 @@ procedure CreateAdvice(VendorNo: Code[20]; PostingDate: Date): Code[20]
 
 ## Events
 ## Error labels
-| Label | Text (ENU) | DEU | REQ |
+| Procedure (errors codeunit) | Text (ENU) | DEU | REQ |
 |-------|-----------|-----|-----|
 
 ## Seams
-<interface / override, how a test replaces it, default behavior>
+<interface, injected overload in the facade, what a mock must let the test set and read>
 
 ## Reserved object IDs
 | Object | Type | ID | App |
