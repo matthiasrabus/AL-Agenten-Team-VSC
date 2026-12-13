@@ -28,14 +28,14 @@ git branch --show-current
 
 ### 2. Check Git Identity
 
-Commits must be authored under the actual user's name, not a shared/generic alias (e.g. "BiBO Developer").
+Commits must be authored under the actual user's name, not a shared/generic alias. Known aliases are listed in `git.genericAuthorNames` of `.al-agent-team.json` (skill `al-team-config`).
 
 ```powershell
 git config user.name
 git config user.email
 ```
 
-- If the name looks like a generic/shared alias (e.g. matches the machine's default account name, or is a placeholder like "BiBO Developer"), ask the user for their real name and email using `vscode_askQuestions`.
+- If the name is listed in `git.genericAuthorNames` or looks like a generic/shared alias (e.g. matches the machine's default account name, or a placeholder like "Developer"), ask the user for their real name and email using `vscode_askQuestions`.
 - Set it **locally for this repository only** (do not overwrite global config unless the user explicitly asks):
   ```powershell
   git config user.name "<Real Name>"
@@ -113,8 +113,8 @@ Ask the user which branch the PR should target, using `vscode_askQuestions`:
 Use `mcp_azuredevops_m_repo_pull_request_write` with `action: create`:
 
 Required parameters:
-- `project`: Extract from workspace (usually "BiBO" for this workspace)
-- `repository`: Extract from git remote or app.json
+- `project`: `azureDevOps.project` from `.al-agent-team.json`, else from the git remote (`dev.azure.com/<org>/<project>/_git/<repo>`)
+- `repository`: `azureDevOps.repository`, else from the git remote
 - `sourceRefName`: `refs/heads/<branch-name>`
 - `targetRefName`: `refs/heads/<target-branch>` (from step 7)
 - `title`: Use commit summary or ask user
@@ -132,8 +132,8 @@ Parameters (all at top level, not nested):
 - `repositoryId`: Repository name or ID
 - `pullRequestId`: From previous create response
 - `title`: Original PR title (required for update, even if unchanged)
-- `mergeStrategy`: "Squash"
-- `deleteSourceBranch`: **only `true` if `<target-branch>` (step 7) is `main` or `master`**. If the target is any other branch (e.g. a release branch or another feature branch), set `deleteSourceBranch: false` so the development branch is preserved.
+- `mergeStrategy`: `pullRequest.mergeStrategy` from `.al-agent-team.json`, default "Squash"
+- `deleteSourceBranch`: per `pullRequest.deleteSourceBranch` (default `defaultTargetOnly`): **only `true` if `<target-branch>` (step 7) is `main` or `master`**. If the target is any other branch (e.g. a release branch or another feature branch), set `deleteSourceBranch: false` so the development branch is preserved.
 - `transitionWorkItems`: true
 
 **Verify auto-complete was set:**
@@ -167,7 +167,7 @@ For each work item, use `mcp_azuredevops_m_wit_work_item_link_write`:
 
 Provide user with:
 - **PR URL**: Construct from response: `https://dev.azure.com/<organization>/<project>/_git/<repository>/pullrequest/<pullRequestId>`
-  - Extract organization from git remote URL or use known value (e.g., "biteam")
+  - Organization: `azureDevOps.organization` from `.al-agent-team.json`, else from the git remote URL
   - Use project, repository, and pullRequestId from create response
 - **Linked work items**: List work item IDs that were linked
 - **Auto-complete status**: 
@@ -181,7 +181,7 @@ Provide user with:
 ```
 ✅ Pull Request erfolgreich erstellt!
 
-PR #26157: https://dev.azure.com/biteam/BiBO/_git/UpdateService/pullrequest/26157
+PR #26157: https://dev.azure.com/contoso/ERP/_git/PaymentAdvice/pullrequest/26157
 - Ziel-Branch: main
 - User Story: US 52342 verlinkt
 - Auto-Complete: ✅ Aktiviert (Squash + Branch löschen)
@@ -193,7 +193,7 @@ Nächste Schritte: Warte auf Build und Reviewer
 ```
 ✅ Pull Request erfolgreich erstellt!
 
-PR #26161: https://dev.azure.com/biteam/BiBO/_git/UpdateService/pullrequest/26161
+PR #26161: https://dev.azure.com/contoso/ERP/_git/PaymentAdvice/pullrequest/26161
 - Ziel-Branch: release/24.0
 - User Story: US 52342 verlinkt
 - Auto-Complete: ✅ Aktiviert (Squash, Branch bleibt erhalten)
@@ -205,7 +205,7 @@ Nächste Schritte: Warte auf Build und Reviewer
 ```
 ✅ Pull Request erfolgreich erstellt!
 
-PR #26157: https://dev.azure.com/biteam/BiBO/_git/UpdateService/pullrequest/26157
+PR #26157: https://dev.azure.com/contoso/ERP/_git/PaymentAdvice/pullrequest/26157
 - User Story: US 52342 verlinkt
 - Auto-Complete: ⚠️ Konnte nicht automatisch gesetzt werden
 
